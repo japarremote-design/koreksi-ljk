@@ -310,7 +310,7 @@ function detect(P){
  // ukuran dominan: hanya yang punya tetangga sejenis berjarak ±1,2× ukurannya (pola bulatan)
  for(const a of C)a.nb=C.some(b=>b!==a&&Math.abs(b.s-a.s)<=a.s*.15&&(d=>d>a.s*.95&&d<a.s*1.5)(Math.hypot(b.x-a.x,b.y-a.y)));
  let best=0,bs=0;for(const a of C){if(!a.nb)continue;let n=0;for(const b of C)if(b.nb&&Math.abs(b.s-a.s)<=a.s*.15)n++;if(n>best){best=n;bs=a.s;}}
- C=C.filter(c=>Math.abs(c.s-bs)<=bs*.22);
+ C=C.filter(c=>Math.abs(c.s-bs)<=bs*.22);if(window.__dbg){window.__C=C.slice();console.log('size',bs,C.length);}
  // jarak tetangga & arah grid
  const nn=C.map(a=>{let bd=1e9,bv=null;for(const b of C){if(a===b)continue;const d=Math.hypot(b.x-a.x,b.y-a.y);if(d<bd){bd=d;bv=[b.x-a.x,b.y-a.y];}}return{d:bd,v:bv};});
  const ds=nn.map(n=>n.d).sort((a,b)=>a-b),sp=ds[ds.length>>1];
@@ -325,38 +325,69 @@ function detect(P){
   if(dx>.7*sp&&dx<1.5*sp&&dp<.35*sp&&dx<bd){bd=dx;bb=b;}}return bb;};
  for(const a of R){a.L=[link(a,1,0),link(a,-1,0),link(a,0,1),link(a,0,-1)];}
  const run=(a,k)=>{let n=0,p=a;while(n<12&&(p=p.L[k]))n++;return n;};
- R=R.filter(a=>{const h=1+run(a,0)+run(a,1),v=1+run(a,2)+run(a,3);return Math.max(h,v)>=4;});
+ R=R.filter(a=>{const h=1+run(a,0)+run(a,1),v=1+run(a,2)+run(a,3);return Math.max(h,v)>=4;});if(window.__dbg)window.__R=R.map(r=>r.c);
  // klaster terbesar (gabung antar blok)
  const grp=new Array(R.length).fill(-1);let gi=0,bigG=-1,bigN=0;
+ const gN=[];
  for(let i=0;i<R.length;i++){if(grp[i]>=0)continue;const q=[i];grp[i]=gi;let n=0;while(q.length){const a=R[q.pop()];n++;for(let j=0;j<R.length;j++){if(grp[j]<0&&Math.hypot(R[j].x-a.x,R[j].y-a.y)<sp*3.8){grp[j]=gi;q.push(j);}}}
-  if(n>bigN){bigN=n;bigG=gi;}gi++;}
- R=R.filter((_,i)=>grp[i]===bigG);
+  gN.push(n);if(n>bigN){bigN=n;bigG=gi;}gi++;}
+ R=R.filter((_,i)=>gN[grp[i]]>=Math.min(12,bigN));
  if(R.length<40)throw new Error('Pola lembar jawaban tidak dikenali. Pastikan semua nomor 1–50 masuk foto.');
  let xs=R.map(r=>r.x),ys=R.map(r=>r.y);
  if(Math.max(...ys)-Math.min(...ys)>Math.max(...xs)-Math.min(...xs)){th+=Math.PI/2;const S=new Set(R.map(r=>r.c));R=rot(th).filter(r=>S.has(r.c));}
- // ulang tautan di bingkai akhir, lalu beri koordinat (kolom,baris) per blok lewat penelusuran tetangga
- for(const a of R){a.L=[link(a,1,0),link(a,-1,0),link(a,0,1),link(a,0,-1)];a.cmp=-1;}
- const comps=[];
- for(const a of R){if(a.cmp>=0)continue;const id=comps.length,list=[];a.cmp=id;a.i=0;a.j=0;const q=[a];
-  while(q.length){const p=q.pop();list.push(p);[[0,1,0],[1,-1,0],[2,0,1],[3,0,-1]].forEach(([k,di,dj])=>{const b=p.L[k];if(b&&R.includes(b)&&b.cmp<0){b.cmp=id;b.i=p.i+di;b.j=p.j+dj;q.push(b);}});
-   for(const b of R)if(b.cmp<0&&b.L.some(x=>x===p)){const k=b.L.indexOf(p);const di=[-1,1,0,0][k],dj=[0,0,-1,1][k];b.cmp=id;b.i=p.i+di;b.j=p.j+dj;q.push(b);}}
-  comps.push(list);}
- let B=comps.filter(c=>c.length>=6).sort((a,b)=>b.length-a.length).slice(0,L.blocks);
- if(B.length<L.blocks)throw new Error('Kolom jawaban tidak lengkap terbaca. Pastikan nomor 1–50 masuk foto & terang.');
- const mx=c=>c.reduce((s,p)=>s+p.x,0)/c.length;B.sort((a,b)=>mx(a)-mx(b));
- for(const c of B){const mi=Math.min(...c.map(p=>p.i)),mj=Math.min(...c.map(p=>p.j));c.forEach(p=>{p.i-=mi;p.j-=mj;});c.spanJ=Math.max(...c.map(p=>p.j));c.spanI=Math.max(...c.map(p=>p.i));}
+ const keep=new Set(R.map(r=>r.c));
+ // beri koordinat (kolom,baris) per blok lewat penelusuran tetangga; potongan blok yang terputus coretan digabung lagi
+ const label=t=>{const Q=rot(t).filter(r=>keep.has(r.c));
+  const lk=(a,sx,sy)=>{let bd=1e9,bb=null;for(const b of Q){if(a===b)continue;const dx=(b.x-a.x)*sx+(b.y-a.y)*sy,dp=Math.abs((b.x-a.x)*sy-(b.y-a.y)*sx);if(dx>.7*sp&&dx<1.5*sp&&dp<.35*sp&&dx<bd){bd=dx;bb=b;}}return bb;};
+  for(const a of Q){a.L=[lk(a,1,0),lk(a,-1,0),lk(a,0,1),lk(a,0,-1)];a.cmp=-1;}
+  let comps=[];
+  for(const a of Q){if(a.cmp>=0)continue;const id=comps.length,list=[];a.cmp=id;a.i=0;a.j=0;const q=[a];
+   while(q.length){const p=q.pop();list.push(p);[[0,1,0],[1,-1,0],[2,0,1],[3,0,-1]].forEach(([k,di,dj])=>{const b=p.L[k];if(b&&b.cmp<0){b.cmp=id;b.i=p.i+di;b.j=p.j+dj;q.push(b);}});
+    for(const b of Q)if(b.cmp<0&&b.L.includes(p)){const k=b.L.indexOf(p);b.cmp=id;b.i=p.i+[-1,1,0,0][k];b.j=p.j+[0,0,-1,1][k];q.push(b);}}
+   comps.push(list);}
+  const org=c=>[c.reduce((s,p)=>s+p.x-p.i*sp,0)/c.length,c.reduce((s,p)=>s+p.y-p.j*sp,0)/c.length];
+  comps=comps.filter(c=>c.length>=3).sort((a,b)=>b.length-a.length);
+  // gabungkan potongan yang sekolom (blok sama)
+  for(let a=0;a<comps.length;a++)for(let b=a+1;b<comps.length;b++){const A=comps[a],Bc=comps[b];if(!A.length||!Bc.length)continue;
+   const[ax,ay]=org(A),[bx,by]=org(Bc);if(Math.abs(bx-ax)>2.6*sp&&Math.abs(Math.round((bx-ax)/sp))>3)continue;
+   const xa=[Math.min(...A.map(p=>p.x)),Math.max(...A.map(p=>p.x))],xb=[Math.min(...Bc.map(p=>p.x)),Math.max(...Bc.map(p=>p.x))];
+   if(xb[0]>xa[1]+1.2*sp||xa[0]>xb[1]+1.2*sp)continue;
+   const di=Math.round((bx-ax)/sp),dj=Math.round((by-ay)/sp);Bc.forEach(p=>{p.i+=di;p.j+=dj;});A.push(...Bc);Bc.length=0;}
+  comps=comps.filter(c=>c.length>=5);
+  for(const c of comps){const mi=Math.min(...c.map(p=>p.i)),mj=Math.min(...c.map(p=>p.j));c.forEach(p=>{p.i-=mi;p.j-=mj;});c.spanI=Math.max(...c.map(p=>p.i));c.spanJ=Math.max(...c.map(p=>p.j));const o=org(c);c.x0=o[0];c.y0=o[1];}
+  return comps;};
+ const back=(t,x,y)=>[x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t)];
+ let comps=label(th);
+ // arah: nomor soal tercetak di KIRI kolom A. Kalau tinta lebih banyak di kanan, lembar terbalik.
+ let lft=0,rgt=0;for(const c of comps){if(c.spanI<3)continue;for(let r=0;r<=c.spanJ;r++){const yy=c.y0+r*sp;
+   lft+=inkAt(P,...back(th,c.x0-1.6*sp,yy),sp*.35)*c.length;rgt+=inkAt(P,...back(th,c.x0+4.6*sp,yy),sp*.35)*c.length;}}
+ if(rgt>lft*1.15){th+=Math.PI;comps=label(th);}
+ if(window.__dbg)console.log('comps',JSON.stringify(comps.map(c=>[c.length,c.spanI,c.spanJ,Math.round(c.x0)])),'sp',sp);
+ if(!comps.length)throw new Error('Kolom jawaban tidak terbaca.');
+ // tentukan nomor blok: blok paling kanan = soal 41–50 (selalu kosong, paling mudah terbaca)
+ comps.sort((a,b)=>a.x0-b.x0);const KN=6.26,xr=comps[comps.length-1].x0;
+ const slot=new Map();for(const c of comps){const b=L.blocks-1+Math.round((c.x0-xr)/(KN*sp));if(b<0||b>=L.blocks)continue;
+  if(!slot.has(b)||slot.get(b).length<c.length)slot.set(b,c);}
+ if(slot.size<2)throw new Error('Kolom jawaban tidak lengkap terbaca. Pastikan nomor 1–50 masuk foto & terang.');
+ const B=[...slot.entries()].sort((a,b)=>a[0]-b[0]);
  // samakan baris antar blok (kalau baris teratas satu blok tidak terbaca)
- const ref=B.reduce((a,b)=>(b.spanJ>a.spanJ||(b.spanJ===a.spanJ&&b.length>a.length))?b:a);
+ const ref=B.map(e=>e[1]).reduce((a,b)=>(b.spanJ>a.spanJ||(b.spanJ===a.spanJ&&b.length>a.length))?b:a);
  const rowY=c=>{const m={};for(const p of c)(m[p.j]=m[p.j]||[]).push(p.y);for(const k in m)m[k]=m[k].reduce((s,v)=>s+v,0)/m[k].length;return m;};
  const ry=rowY(ref);
- for(const c of B){if(c===ref)continue;let bo=0,be=1e18;const cy=rowY(c);
+ for(const[,c]of B){if(c===ref)continue;let bo=0,be=1e18;const cy=rowY(c);
   for(let o=0;o<=Math.max(0,L.rows-1-c.spanJ);o++){let e=0,n=0;for(const k in cy){const r=ry[+k+o];if(r!==undefined){e+=(cy[k]-r)**2;n++;}}if(n&&e/n<be){be=e/n;bo=o;}}
   c.forEach(p=>p.j+=bo);}
- const lab=[];B.forEach((c,b)=>c.forEach(p=>lab.push([b,p.i,p.j,p.c.x,p.c.y])));
- const pts=C;
- let bK=6.2,bH=null,bE=1e18;
- for(let K=4.8;K<=8.5;K+=.02){const H=fitH(lab.map(([b,i,j,x,y])=>[b*K+i,j,x,y]));if(!H)continue;let e=0;for(const[b,i,j,x,y]of lab){const[px,py]=ap(H,b*K+i,j);e+=(px-x)**2+(py-y)**2;}if(e<bE){bE=e;bK=K;bH=H;}}
+ const fitLab=lab=>{let bK=6.26,bH=null,bE=1e18;for(let K=5;K<=8;K+=.02){const H=fitH(lab.map(([b,i,j,x,y])=>[b*K+i,j,x,y]));if(!H)continue;let e=0;for(const[b,i,j,x,y]of lab){const[px,py]=ap(H,b*K+i,j);e+=(px-x)**2+(py-y)**2;}if(e<bE){bE=e;bK=K;bH=H;}}return{H:bH,K:bK};};
+ // kolom: blok yang kolom A/D-nya tak terbaca disesuaikan setelah perkiraan awal
+ const full=B.filter(([,c])=>c.spanI>=3),part=B.filter(([,c])=>c.spanI<3);
+ const lab=[];(full.length>=2?full:B).forEach(([b,c])=>c.forEach(p=>lab.push([b,p.i,p.j,p.c.x,p.c.y])));
+ let F0=fitLab(lab);
+ if(full.length>=2)for(const[b,c]of part){let bo=0,be=1e18;for(let o=0;o<=3-c.spanI;o++){let e=0;for(const p of c){const[px,py]=ap(F0.H,b*F0.K+p.i+o,p.j);e+=(px-p.c.x)**2+(py-p.c.y)**2;}if(e<be){be=e;bo=o;}}
+  c.forEach(p=>{p.i+=bo;lab.push([b,p.i,p.j,p.c.x,p.c.y]);});}
+ if(part.length&&full.length>=2)F0=fitLab(lab);
+ let bK=F0.K,bH=F0.H;
  if(!bH)throw new Error('Gagal mengenali posisi');
+ const pts=C;
  const res=fitGrid(P,pts,null,sp,bK,bH);
  res.cands=pts;return res;}
 
@@ -374,7 +405,6 @@ function fitGrid(P,pts,cor,sp,K0,H0){
  // cek terbalik 180°: nomor soal ada di kiri kolom pertama
  const U=(L.blocks-1)*bK+L.opts-1;
  const dens=(u0)=>{let s=0;for(let r=0;r<L.rows;r++){const[x,y]=ap(H,u0,r);s+=inkAt(P,x,y,sp*.4);}return s;};
- if(auto&&dens(U+1.6)>dens(-1.6)*1.3){H=mul(H,[[-1,0,U],[0,-1,L.rows-1],[0,0,1]]);}
  return{H,K:bK,sp,matched:n};}
 function inkAt(P,x,y,r){const{W,H,mask}=P;let s=0,n=0;x|=0;y|=0;r|=0;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;n++;s+=mask[yy*W+xx];}return n?s/n:0;}
 
