@@ -6,6 +6,19 @@
 <title>Koreksi LJK</title>
 <meta name="description" content="Aplikasi koreksi lembar jawaban pilihan ganda dari foto: otomatis benar, salah, kosong, bonus dan nilai.">
 <meta name="theme-color" content="#1E88E5">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Koreksi LJK">
+<meta property="og:title" content="Koreksi LJK — foto lembar jawaban, nilai langsung keluar">
+<meta property="og:description" content="Koreksi otomatis lembar jawaban pilihan ganda dari foto HP: benar, salah, kosong, bonus, nilai, rekap per kelas & Excel.">
+<meta property="og:image" content="https://koreksi-ljk.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://koreksi-ljk.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://koreksi-ljk.vercel.app/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +36,9 @@ button{cursor:pointer}
 <style>
 header{background:linear-gradient(135deg,#1E88E5,#1565C0 60%,#0B5CAD);color:#fff;padding:18px 16px 0}
 .wrap{max-width:1100px;margin:0 auto}
-header h1{margin:0;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+header h1{margin:0;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+header h1 .lg{width:44px;height:44px;flex:none;filter:drop-shadow(0 6px 12px rgba(6,38,77,.3))}
+.out{margin-left:auto;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:6px 10px;min-height:32px}
 header p{margin:4px 0 12px;opacity:.9;font-size:14px}
 .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .top select{flex:1 1 220px;padding:10px 12px;border-radius:12px;border:0;background:#fff;color:var(--ink);font-weight:700;min-height:44px}
@@ -34,7 +49,7 @@ nav button.on{background:var(--bg);color:var(--pd);opacity:1}
 .sync{font-size:12px;opacity:.9;margin-left:auto}
 </style>
 <header><div class="wrap">
-  <h1>Koreksi LJK</h1>
+  <h1><svg class="lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"> <defs> <linearGradient id="lgbg" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#3DB4FF"/><stop offset=".55" stop-color="#1E88E5"/><stop offset="1" stop-color="#0B4FA0"/> </linearGradient> <linearGradient id="lgok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3BEAAF"/><stop offset="1" stop-color="#0CA678"/></linearGradient> <filter id="lgsh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#06264d" flood-opacity=".35"/></filter> </defs> <clipPath id="lgcl"><rect width="512" height="512" rx="116"/></clipPath> <g clip-path="url(#lgcl)"><rect width="512" height="512" fill="url(#lgbg)"/><circle cx="430" cy="70" r="140" fill="#fff" opacity=".1"/></g> <g filter="url(#lgsh)" transform="rotate(-6 256 256)"> <rect x="118" y="92" width="262" height="320" rx="34" fill="#fff"/> <rect x="150" y="124" width="120" height="16" rx="8" fill="#D6E8FA"/> <g fill="none" stroke="#9CCBF5" stroke-width="9"> <circle cx="176" cy="196" r="22"/><circle cx="296" cy="196" r="22"/> <circle cx="176" cy="268" r="22"/><circle cx="236" cy="268" r="22"/> <circle cx="236" cy="340" r="22"/><circle cx="296" cy="340" r="22"/> </g> <g fill="#0B4FA0"> <circle cx="236" cy="196" r="26"/> <circle cx="296" cy="268" r="26"/> <circle cx="176" cy="340" r="26"/> </g> </g> <g filter="url(#lgsh)"> <circle cx="370" cy="372" r="86" fill="url(#lgok)" stroke="#fff" stroke-width="14"/> <path d="M327 374l30 30 58-62" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/> </g> </svg>Koreksi LJK<button class="out" id="outBtn" hidden>Keluar</button></h1>
   <p>Foto lembar jawaban → langsung ketahuan benar, salah, kosong, dan nilainya.</p>
   <div class="top">
     <select id="examSel" aria-label="Pilih ujian"></select>
@@ -477,13 +492,14 @@ function mergeServer(d){const local=DB;d.rosters=d.rosters||{};d.results=d.resul
  if(!DB.exams.length)DB.exams.push(mkExam('AAS Ganjil 2026/2027',40,DEF_KEY));
  if(!DB.exams.find(e=>e.id===cur))cur=DB.exams[0].id;saveLocal();
  return(me.length||mr.length||mk.length)?{exams:me,results:mr,rosters:Object.fromEntries(mk.map(k=>[k,DB.rosters[k]]))}:null;}
-async function pull(){try{const d=await api('GET');online=true;
+async function pull(){try{const d=await api('GET');online=true;$('outBtn').hidden=false;
   const m=mergeServer(d);syncEl.textContent='☁ Tersimpan di server';renderAll();autoName();
   if(m)push('merge',m);}
  catch(e){online=false;syncEl.textContent='Mode lokal (server belum aktif)';}}
-async function push(op,data){saveLocal();if(!online)return;syncEl.textContent='⏳ Menyimpan…';
- try{const d=await api('POST',{op,data});if(d&&d.exams){const m=mergeServer(d);renderSiswa();if(m&&op!=='merge')push('merge',m);}syncEl.textContent='☁ Tersimpan di server';}
- catch(e){syncEl.textContent='⚠ Belum terkirim, tersimpan di HP';toast('warn','Belum terkirim ke server','Data aman di HP ini, akan dikirim ulang otomatis.',4500);}}
+let pending=false;
+async function push(op,data){saveLocal();if(!online){pending=true;return;}syncEl.textContent='⏳ Menyimpan…';
+ try{const d=await api('POST',{op,data});if(d&&d.exams){const m=mergeServer(d);renderSiswa();if(m&&op!=='merge')push('merge',m);}pending=false;syncEl.textContent='☁ Tersimpan di server';}
+ catch(e){pending=true;syncEl.textContent='⚠ Belum terkirim, tersimpan di HP';toast('warn','Belum terkirim ke server','Data aman di HP ini, akan dikirim ulang otomatis.',4500);}}
 // kirim ulang yang tertunda tiap 60 detik / saat online lagi
 setInterval(()=>{if(online)pull();},60000);
 window.addEventListener('online',()=>pull());
@@ -715,6 +731,11 @@ function setKelola(on){document.body.classList.toggle('kelola',on);document.quer
 document.addEventListener('click',async e=>{if(!e.target.closest('.kel'))return;
  if(document.body.classList.contains('kelola')){setKelola(false);return;}
  if(await popup({type:'warn',title:'Buka mode hapus?',msg:'Tombol hapus akan muncul. Data yang dihapus tidak bisa dikembalikan.\nPastikan sudah Backup bila perlu.',ok:'Ya, buka',cancel:'Batal',danger:true}))setKelola(true);});
+
+$('outBtn').onclick=async()=>{
+ if(!await popup({type:pending?'warn':'lock',title:'Keluar dari aplikasi?',msg:(pending?'⚠ Masih ada data yang BELUM terkirim ke server dan akan hilang dari HP ini.\n\n':'Semua data aman di server.\n')+'PIN dan data di HP ini dihapus. Untuk masuk lagi perlu PIN.',ok:'Keluar',cancel:'Batal',danger:true}))return;
+ try{[LS,LS+'-pin',LS+'-cur',LS+'-kelas'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+ location.reload();};
 
 // ================== TAB ==================
 function tab(t){setKelola(false);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));}
