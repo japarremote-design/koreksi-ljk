@@ -59,8 +59,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .btn.big{width:100%;min-height:58px;font-size:17px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
-#status{font-weight:600;margin-top:10px}
-#status.err{color:#C92A2A}
 </style>
 <main class="wrap">
 <section class="view on" id="v-koreksi">
@@ -76,7 +74,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <input id="fileIn" type="file" accept="image/*" multiple hidden>
     </div>
     <p class="hint">Foto lurus dari atas, terang, seluruh kotak jawaban (nomor 1–50) masuk. Bisa pilih banyak foto sekaligus.</p>
-    <div id="status"></div>
   </div>
 
 <style>
@@ -144,7 +141,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <button class="btn warn" id="examDel">Hapus ujian ini</button>
     </div>
     <p class="hint">Soal <b>Bonus</b> dihitung benar untuk semua siswa. Saat ambil dari foto, nomor yang tidak diisi otomatis dijadikan bonus.</p>
-    <div id="kStatus" class="hint"></div>
   </div>
   <div class="card"><div class="keyrows" id="keyRows"></div></div>
 </section>
@@ -185,6 +181,40 @@ td.num,th.num{text-align:right}
   <div class="card"><h2>Analisis butir soal (% siswa benar)</h2><div class="bars" id="bars"></div></div>
 </section>
 </main>
+
+<style>
+.pop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(8,28,58,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:fd .2s ease}
+.pop .box{width:min(100%,380px);background:linear-gradient(180deg,#fff,#F4F9FF);border-radius:28px;padding:30px 22px 20px;text-align:center;box-shadow:0 30px 80px rgba(8,28,58,.35),0 0 0 1px rgba(255,255,255,.7) inset;animation:pi .32s cubic-bezier(.2,1.4,.4,1)}
+.ic{width:78px;height:78px;margin:-4px auto 16px;border-radius:50%;display:grid;place-items:center;color:#fff;position:relative;background:var(--g);box-shadow:0 12px 28px var(--sh)}
+.ic::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--sh);animation:rg 1.8s ease-out infinite}
+.ic svg{width:38px;height:38px}
+.t-ok{--g:linear-gradient(135deg,#2EE6A6,#0CA678);--sh:rgba(18,184,134,.35)}
+.t-err{--g:linear-gradient(135deg,#FF8787,#E03131);--sh:rgba(240,62,62,.35)}
+.t-warn{--g:linear-gradient(135deg,#FFD43B,#F08C00);--sh:rgba(245,159,0,.35)}
+.t-info,.t-ask,.t-lock,.t-load{--g:linear-gradient(135deg,#4DABF7,#1565C0);--sh:rgba(30,136,229,.35)}
+.t-del{--g:linear-gradient(135deg,#FF8787,#C92A2A);--sh:rgba(201,42,42,.35)}
+.t-load .ic::after{display:none}
+.spin{width:40px;height:40px;border-radius:50%;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}
+.pop h3{margin:0 0 6px;font-size:21px;line-height:1.2;font-weight:800;color:var(--ink)}
+.pop p{margin:0;color:var(--mut);font-size:15px;line-height:1.5;white-space:pre-line}
+.pop input{width:100%;margin-top:16px;font-size:18px;text-align:center;letter-spacing:.1em;padding:12px;border-radius:14px;border:2px solid var(--line);min-height:50px}
+.pop input:focus{border-color:var(--p);outline:0;box-shadow:0 0 0 4px #D0E7FC}
+.pb{display:flex;gap:10px;margin-top:22px}
+.pb button{flex:1;min-height:50px;border-radius:16px;border:0;font-weight:800;font-size:16px}
+.pb .y{color:#fff;background:linear-gradient(135deg,#42A5F5,#1565C0);box-shadow:0 8px 20px rgba(30,136,229,.35)}
+.pb .y.d{background:linear-gradient(135deg,#FF6B6B,#C92A2A);box-shadow:0 8px 20px rgba(201,42,42,.3)}
+.pb .n{background:#EAF2FB;color:var(--pd)}
+.toast{position:fixed;left:50%;top:14px;z-index:60;width:min(calc(100% - 24px),420px);transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:12px 14px 14px;border-radius:20px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 18px 50px rgba(8,28,58,.25);overflow:hidden;animation:td .4s cubic-bezier(.2,1.3,.4,1)}
+.toast .ic{width:44px;height:44px;margin:0;flex:none;box-shadow:0 6px 16px var(--sh)}.toast .ic::after{display:none}.toast .ic svg{width:24px;height:24px}
+.toast b{display:block;font-size:16px;color:var(--ink)}.toast span{font-size:14px;color:var(--mut)}
+.toast i{position:absolute;left:0;bottom:0;height:4px;background:var(--g);animation:bar var(--d) linear forwards}
+.toast.out{animation:tu .3s ease forwards}
+@keyframes fd{from{opacity:0}}@keyframes pi{from{opacity:0;transform:scale(.82) translateY(16px)}}
+@keyframes rg{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}@keyframes sp{to{transform:rotate(1turn)}}
+@keyframes td{from{opacity:0;transform:translate(-50%,-30px) scale(.95)}}@keyframes tu{to{opacity:0;transform:translate(-50%,-30px)}}
+@keyframes bar{from{width:100%}to{width:0}}
+</style>
+<div id="pop" class="pop" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="popT"><div class="ic" id="popI"></div><h3 id="popT"></h3><p id="popM"></p><input id="popIn" hidden autocomplete="off"><div class="pb" id="popB"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script>
@@ -360,7 +390,7 @@ const ex=()=>DB.exams.find(e=>e.id===cur);
 let PIN='';try{PIN=localStorage.getItem(LS+'-pin')||'';}catch(e){}
 let online=false;const syncEl=document.getElementById('sync');
 async function api(method,body){const r=await fetch('/api/data',{method,headers:{'content-type':'application/json','x-pin':PIN},body:body?JSON.stringify(body):undefined});
- if(r.status===401){const p=prompt('Masukkan PIN aplikasi:');if(p===null)throw new Error('PIN dibatalkan');PIN=p.trim();try{localStorage.setItem(LS+'-pin',PIN);}catch(e){}return api(method,body);}
+ if(r.status===401){const p=await popup({type:'lock',title:PIN?'PIN salah':'Masukkan PIN',msg:PIN?'Coba ketik ulang PIN aplikasi.':'Ketik PIN aplikasi supaya data tersimpan di server.',input:{type:'password',inputmode:'numeric',placeholder:'••••'},ok:'Masuk',cancel:'Pakai lokal'});if(!p)throw new Error('PIN dibatalkan');PIN=p.trim();try{localStorage.setItem(LS+'-pin',PIN);}catch(e){}return api(method,body);}
  if(!r.ok)throw new Error('Server '+r.status);return r.json();}
 async function pull(){try{const d=await api('GET');online=true;
   if(d&&d.exams){if(!d.exams.length&&DB.exams.length){await push('replace',DB);}else DB=d;}
@@ -368,7 +398,7 @@ async function pull(){try{const d=await api('GET');online=true;
  catch(e){online=false;syncEl.textContent='Mode lokal (server belum aktif)';}}
 async function push(op,data){saveLocal();if(!online)return;syncEl.textContent='⏳ Menyimpan…';
  try{const d=await api('POST',{op,data});if(d&&d.exams){DB=d;saveLocal();}syncEl.textContent='☁ Tersimpan di server';}
- catch(e){syncEl.textContent='⚠ Gagal simpan ke server, tersimpan lokal';}}
+ catch(e){syncEl.textContent='⚠ Gagal simpan ke server, tersimpan lokal';toast('warn','Gagal simpan ke server','Data aman di HP ini. Coba simpan lagi nanti.',4500);}}
 
 // ================== SKOR ==================
 function grade(ans,E){const st=[];let B=0,S=0,K=0,D=0,Bo=0;
@@ -379,27 +409,48 @@ const fmt=v=>String(v).replace('.',',');
 
 // ================== UI KOREKSI ==================
 const $=id=>document.getElementById(id);
+// ================== POPUP & TOAST ==================
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const ICO={ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',err:'<path d="M6 6l12 12M18 6L6 18"/>',warn:'<path d="M12 5v9M12 18.5v.5"/>',info:'<path d="M12 11v7M12 6v.5"/>',ask:'<path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7V14M12 18v.5"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',del:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>'};
+const svg=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICO[t]||ICO.info}</svg>`;
+let popDone=null;
+function popup({type='info',title='',msg='',input=null,ok='OK',cancel=null,danger=false}={}){
+ if(popDone)popDone(null);
+ const P=$('pop');P.className='pop t-'+type;P.hidden=false;
+ $('popI').innerHTML=type==='load'?'<div class="spin"></div>':svg(type);$('popT').textContent=title;$('popM').textContent=msg;
+ const inp=$('popIn');inp.hidden=!input;if(input){inp.value=input.value||'';inp.type=input.type||'text';inp.placeholder=input.placeholder||'';inp.inputMode=input.inputmode||'text';setTimeout(()=>inp.focus(),80);}
+ $('popB').innerHTML=type==='load'?'':(cancel?`<button class="n" data-v="0">${esc(cancel)}</button>`:'')+`<button class="y${danger?' d':''}" data-v="1">${esc(ok)}</button>`;
+ if(!input&&type!=='load')setTimeout(()=>$('popB').querySelector('.y')?.focus(),80);
+ return new Promise(res=>{popDone=v=>{popDone=null;P.hidden=true;res(v);};});}
+const closePop=()=>{if(popDone)popDone(null);};
+const loading=(title,msg='')=>{popup({type:'load',title,msg});};
+$('popB').onclick=e=>{const b=e.target.closest('button');if(!b||!popDone)return;const inp=$('popIn');popDone(b.dataset.v==='1'?(inp.hidden?true:inp.value.trim()):(inp.hidden?false:null));};
+$('popIn').onkeydown=e=>{if(e.key==='Enter')$('popB').querySelector('.y').click();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popDone&&!$('pop').classList.contains('t-load'))$('popB').querySelector('.n,.y')?.click();});
+let toastT;
+function toast(type,title,msg='',ms=3200){document.querySelectorAll('.toast').forEach(t=>t.remove());clearTimeout(toastT);
+ const t=document.createElement('div');t.className='toast t-'+type;t.style.setProperty('--d',ms+'ms');t.setAttribute('role','status');
+ t.innerHTML=`<div class="ic">${svg(type)}</div><div><b></b><span></span></div><i></i>`;t.querySelector('b').textContent=title;t.querySelector('span').textContent=msg;
+ t.onclick=()=>t.remove();document.body.appendChild(t);toastT=setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),300);},ms);}
 let queue=[],curRes=null;
-const statusEl=$('status');
-const setStatus=(t,err)=>{statusEl.textContent=t;statusEl.className=err?'err':'';};
 $('fileIn').onchange=e=>{queue=[...e.target.files];e.target.value='';nextInQueue();};
 $('skipBtn').onclick=()=>nextInQueue();
 async function nextInQueue(){
  if(!queue.length){$('skipBtn').hidden=true;return;}
  const f=queue.shift();$('skipBtn').hidden=!queue.length;
- setStatus('⏳ Membaca lembar jawaban…'+(queue.length?` (sisa ${queue.length})`:''));
+ loading('Membaca lembar jawaban…',queue.length?`Masih ada ${queue.length} foto lagi`:'Mohon tunggu sebentar');
  await new Promise(r=>setTimeout(r,30));
  let cv=null;
  try{cv=await loadCanvas(f);const A=analyze(cv);curRes={cv,...A,ans:A.ans.slice()};
-  setStatus('✅ Terbaca. Periksa sebentar, lalu simpan.'+(queue.length?` Sisa ${queue.length} foto.`:''));showResult();
+  closePop();showResult();toast('ok',`Terbaca! Nilai ${fmt(grade(curRes.ans,ex()).nilai)}`,'Periksa sebentar, lalu simpan.'+(queue.length?` Sisa ${queue.length} foto.`:''));$('result').scrollIntoView({behavior:'smooth',block:'start'});
   $('manualBox').style.display='none';}
  catch(err){
   if(cv){ // tetap tampilkan, minta atur 4 titik manual
    const W=cv.width,H=cv.height,cor=[{x:W*.2,y:H*.45},{x:W*.8,y:H*.45},{x:W*.2,y:H*.8},{x:W*.8,y:H*.8}];
    const A=analyze(cv,{cor,K:6.25,sp:W*.02,cands:[]});curRes={cv,...A,ans:A.ans.slice()};showResult();
    $('manualBox').style.display='block';drawManual();
-   setStatus('⚠ '+err.message+' Atau geser 4 titik biru di bawah ke bulatan 1-A, 41-D, 10-A, 50-D.',true);}
-  else{curRes=null;$('result').style.display='none';setStatus('❌ '+err.message,true);}
+   closePop();popup({type:'warn',title:'Belum terbaca otomatis',msg:err.message+'\n\nGeser 4 titik biru ke tengah bulatan 1-A, 41-D, 10-A, 50-D, atau foto ulang.',ok:'Atur manual'}).then(()=>$('manualBox').scrollIntoView({behavior:'smooth',block:'center'}));}
+  else{curRes=null;$('result').style.display='none';closePop();popup({type:'err',title:'Foto tidak bisa dibuka',msg:err.message});}
   if(queue.length)$('skipBtn').hidden=false;}}
 
 const VS=46; // piksel per satuan di tampilan lurus
@@ -444,7 +495,7 @@ $('qgrid').onclick=e=>{const t=e.target.closest('.q');if(!t)return;const q=+t.da
 $('saveBtn').onclick=()=>{if(!curRes)return;const E=ex();
  const rec={id:uid(),examId:E.id,nama:$('fNama').value.trim(),kelas:$('fKelas').value.trim(),absen:$('fAbsen').value.trim(),ans:curRes.ans.slice(0,L.maxQ).map(a=>a||''),t:Date.now()};
  DB.results.push(rec);push('addResult',rec);
- setStatus(`💾 Tersimpan: ${rec.nama||'tanpa nama'} — nilai ${fmt(grade(curRes.ans,E).nilai)}`);
+ toast('ok','Tersimpan ke rekap',`${rec.nama||'Tanpa nama'}${rec.kelas?' · '+rec.kelas:''} — nilai ${fmt(grade(curRes.ans,E).nilai)}`);
  $('fNama').value='';const n=parseInt($('fAbsen').value);$('fAbsen').value=isNaN(n)?'':n+1;
  $('result').style.display='none';curRes=null;renderKelas();renderRekap();
  if(queue.length)nextInQueue();else $('fNama').focus();};
@@ -476,22 +527,21 @@ $('keyRows').onclick=e=>{const t=e.target.closest('button');if(!t)return;const E
  if(t.dataset.b)E.bonus[q]=!E.bonus[q];else E.key[q]=t.dataset.o;renderKey();saveExam();};
 $('kName').oninput=e=>{ex().name=e.target.value;renderExamSel();saveExam();};
 $('kN').onchange=e=>{ex().n=Math.max(1,Math.min(50,parseInt(e.target.value)||40));renderKey();saveExam();renderRekap();};
-$('keyFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('kStatus').textContent='⏳ Membaca kunci…';
+$('keyFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;loading('Membaca kunci jawaban…');
  try{const cv=await loadCanvas(f);const A=analyze(cv);const E=ex();let bon=[],dbl=[];
   for(let q=0;q<E.n;q++){const a=A.ans[q];if(!a){E.bonus[q]=true;bon.push(q+1);}else if(a==='X'){dbl.push(q+1);}else{E.key[q]=a;E.bonus[q]=false;}}
-  renderKey();saveExam();$('kStatus').textContent=`✅ Kunci terbaca. Bonus: ${bon.join(', ')||'-'}${dbl.length?'. Ganda (cek manual): '+dbl.join(', '):''}. Mohon dicek sekali lagi.`;}
- catch(err){$('kStatus').textContent='❌ '+err.message;}};
-$('examDel').onclick=()=>{if(DB.exams.length<2){alert('Minimal harus ada satu ujian.');return;}const E=ex();
- const n=DB.results.filter(r=>r.examId===E.id).length;if(!confirm(`Hapus ujian "${E.name}" beserta ${n} nilai?`))return;
+  renderKey();saveExam();closePop();popup({type:dbl.length?'warn':'ok',title:'Kunci terbaca',msg:`Bonus: ${bon.join(', ')||'-'}${dbl.length?'\nGanda (isi manual): '+dbl.join(', '):''}\n\nMohon dicek sekali lagi.`});}
+ catch(err){closePop();popup({type:'err',title:'Kunci tidak terbaca',msg:err.message});}};
+$('examDel').onclick=async()=>{if(DB.exams.length<2){popup({type:'info',title:'Tidak bisa dihapus',msg:'Minimal harus ada satu ujian.'});return;}const E=ex();
+ const n=DB.results.filter(r=>r.examId===E.id).length;if(!await popup({type:'del',title:'Hapus ujian?',msg:`"${E.name}" beserta ${n} nilai akan dihapus permanen.`,ok:'Hapus',cancel:'Batal',danger:true}))return;
  DB.exams=DB.exams.filter(x=>x!==E);DB.results=DB.results.filter(r=>r.examId!==E.id);cur=DB.exams[0].id;push('deleteExam',{id:E.id});renderAll();};
 
 // ================== UJIAN ==================
 function renderExamSel(){$('examSel').innerHTML=DB.exams.map(e=>`<option value="${e.id}"${e.id===cur?' selected':''}>${esc(e.name)} (${e.n} soal)</option>`).join('');}
 $('examSel').onchange=e=>{cur=e.target.value;saveLocal();renderAll();if(curRes)showResult();};
-$('examNew').onclick=()=>{const nm=prompt('Nama ujian / mapel baru (mis. IPA Kelas VIII):');if(!nm)return;const E=mkExam(nm.trim(),40,'');DB.exams.push(E);cur=E.id;push('saveExam',E);renderAll();tab('kunci');};
+$('examNew').onclick=async()=>{const nm=await popup({type:'ask',title:'Ujian baru',msg:'Nama ujian atau mapel, mis. IPA Kelas VIII.',input:{placeholder:'Nama ujian'},ok:'Buat',cancel:'Batal'});if(!nm)return;const E=mkExam(nm.trim(),40,'');DB.exams.push(E);cur=E.id;push('saveExam',E);renderAll();tab('kunci');};
 
 // ================== REKAP ==================
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rows(){const E=ex(),k=$('rKelas').value;let R=DB.results.filter(r=>r.examId===E.id&&(!k||r.kelas===k)).map(r=>({...r,g:grade(r.ans.map(a=>a||null),E)}));
  const s=$('rSort').value;R.sort(s==='nilai'?(a,b)=>b.g.nilai-a.g.nilai:s==='nama'?(a,b)=>a.nama.localeCompare(b.nama):(a,b)=>(a.kelas.localeCompare(b.kelas))||((parseInt(a.absen)||999)-(parseInt(b.absen)||999)));return R;}
 function renderKelas(){const E=ex(),ks=[...new Set(DB.results.filter(r=>r.examId===E.id).map(r=>r.kelas).filter(Boolean))].sort();
@@ -506,18 +556,18 @@ function renderRekap(){const E=ex(),R=rows();
  let h='';for(let q=0;q<E.n;q++){const c=R.filter(r=>['ok','bon'].includes(r.g.st[q])).length,p=R.length?Math.round(c/R.length*100):0;
   h+=`<div class="bar${R.length&&p<50?' low':''}"><b>${q+1}</b><i><em style="width:${p}%"></em></i><span>${R.length?p+'%':'-'}</span></div>`;}
  $('bars').innerHTML=h;}
-$('tbl').onclick=e=>{const b=e.target.closest('.del');if(!b)return;const r=DB.results.find(x=>x.id===b.dataset.id);
- if(!confirm(`Hapus nilai ${r.nama||'tanpa nama'}?`))return;DB.results=DB.results.filter(x=>x!==r);push('deleteResult',{id:r.id});renderKelas();renderRekap();};
+$('tbl').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;const r=DB.results.find(x=>x.id===b.dataset.id);
+ if(!await popup({type:'del',title:'Hapus nilai?',msg:`${r.nama||'Tanpa nama'}${r.kelas?' · '+r.kelas:''} — nilai ${fmt(grade(r.ans.map(a=>a||null),ex()).nilai)}`,ok:'Hapus',cancel:'Batal',danger:true}))return;DB.results=DB.results.filter(x=>x!==r);push('deleteResult',{id:r.id});renderKelas();renderRekap();};
 $('rKelas').onchange=renderRekap;$('rSort').onchange=renderRekap;
-$('xlsBtn').onclick=()=>{const E=ex(),R=rows();if(!window.XLSX){alert('Modul Excel belum termuat, coba lagi.');return;}
+$('xlsBtn').onclick=()=>{const E=ex(),R=rows();if(!window.XLSX){popup({type:'warn',title:'Sebentar…',msg:'Modul Excel belum termuat. Coba tekan lagi beberapa detik lagi.'});return;}
  const head=['No','Nama','Kelas','No. Absen','Benar','Salah','Kosong','Ganda','Bonus','Nilai',...Array.from({length:E.n},(_,i)=>String(i+1))];
  const key=['','KUNCI','','','','','','','','',...Array.from({length:E.n},(_,i)=>E.bonus[i]?'BONUS':E.key[i]||'')];
  const data=[head,key,...R.map((r,i)=>[i+1,r.nama,r.kelas,r.absen,r.g.B,r.g.S,r.g.K,r.g.D,r.g.Bo,r.g.nilai,...r.ans.slice(0,E.n).map(a=>a==='X'?'ganda':a||'')])];
  const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:4},{wch:26},{wch:8},{wch:8}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Nilai');
- const k=$('rKelas').value;XLSX.writeFile(wb,`Nilai ${E.name}${k?' '+k:''}.xlsx`.replace(/[\\/:*?"<>|]/g,'-'));};
+ const k=$('rKelas').value;toast('ok','Excel diunduh',`${R.length} siswa`);XLSX.writeFile(wb,`Nilai ${E.name}${k?' '+k:''}.xlsx`.replace(/[\\/:*?"<>|]/g,'-'));};
 $('bakBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));a.download='backup-koreksi-ljk.json';a.click();};
 $('resFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d.exams)throw 0;
- if(!confirm('Ganti semua data dengan isi backup ini?'))return;DB=d;cur=DB.exams[0].id;push('replace',DB);renderAll();}catch(err){alert('File backup tidak valid.');}};
+ if(!await popup({type:'warn',title:'Pulihkan backup?',msg:'Semua data sekarang akan diganti dengan isi backup ini.',ok:'Pulihkan',cancel:'Batal',danger:true}))return;DB=d;cur=DB.exams[0].id;push('replace',DB);renderAll();toast('ok','Backup dipulihkan',`${d.results.length} nilai, ${d.exams.length} ujian`);}catch(err){popup({type:'err',title:'File tidak valid',msg:'Pilih file backup-koreksi-ljk.json yang benar.'});}};
 
 // ================== TAB ==================
 function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));}
