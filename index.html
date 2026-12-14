@@ -145,6 +145,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <label class="btn ghost" for="keyFile">📷 Ambil kunci dari foto</label>
       <input id="keyFile" type="file" accept="image/*" hidden>
       <button class="btn warn" id="examDel">Hapus ujian ini</button>
+      <button class="kel" type="button">🔒 Kelola / hapus</button>
     </div>
     <p class="hint">Soal <b>Bonus</b> dihitung benar untuk semua siswa. Saat ambil dari foto, nomor yang tidak diisi otomatis dijadikan bonus.</p>
   </div>
@@ -163,6 +164,9 @@ td:first-child{white-space:normal;min-width:110px}
 th{font-size:12px;color:var(--mut)}
 td.num,th.num{text-align:right}
 .del{border:0;background:none;color:#C92A2A;font-weight:700;min-height:36px}
+body:not(.kelola) .del,body:not(.kelola) .delc,body:not(.kelola) #examDel,body:not(.kelola) #sDel{display:none!important}
+.kel{border:0;background:none;color:var(--mut);font-weight:700;font-size:14px;min-height:44px;padding:0 4px;margin-left:auto}
+body.kelola .kel{color:#C92A2A}
 .bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 16px;font-size:13px}
 .bar{display:grid;grid-template-columns:26px 1fr 40px;gap:6px;align-items:center}
 .bar i{height:10px;border-radius:6px;background:var(--pl);overflow:hidden}
@@ -177,7 +181,7 @@ td.num,th.num{text-align:right}
       <label class="f">Kelas<input id="sKelas" list="kelasList" autocomplete="off" placeholder="mis. IX-A"></label>
     </div>
     <label class="f" style="margin-top:10px">Nama siswa, satu per baris, urut no. absen (bisa tempel dari Excel)<textarea id="sNames" rows="12" style="font-size:16px;line-height:1.6;font-family:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;resize:vertical"></textarea></label>
-    <div class="acts"><button class="btn" id="sSave">Simpan daftar</button><button class="btn warn" id="sDel">Hapus kelas ini</button></div>
+    <div class="acts"><button class="btn" id="sSave">Simpan daftar</button><button class="btn warn" id="sDel">Hapus kelas ini</button><button class="kel" type="button">🔒 Kelola / hapus</button></div>
     <p class="hint">Saat koreksi, cukup isi <b>Kelas</b> dan <b>No. absen</b>: nama terisi otomatis. Upload foto sesuai urutan absen, absen naik sendiri tiap simpan.</p>
   </div>
   <div class="card"><h2>Kelas tersimpan</h2><div id="sList" class="chips"></div></div>
@@ -194,6 +198,7 @@ td.num,th.num{text-align:right}
       <button class="btn" id="xlsBtn">⬇ Unduh Excel</button>
       <button class="btn ghost" id="bakBtn">Backup</button>
       <label class="btn ghost" for="resFile">Pulihkan</label><input id="resFile" type="file" accept=".json" hidden>
+      <button class="kel" type="button">🔒 Kelola / hapus</button>
     </div>
   </div>
   <div class="card" id="missCard" hidden><h2>Belum dikoreksi</h2><div id="miss" class="chips"></div></div>
@@ -611,8 +616,8 @@ function renderRekap(){const E=ex(),R=rows();
   $('miss').innerHTML=m.length?m.map(([i,n])=>`<span class="chip c-nil">${i}. ${esc(n)}</span>`).join(''):'<span class="chip c-ok">Semua sudah dikoreksi</span>';}
  const ns=R.map(r=>r.g.nilai),avg=ns.length?ns.reduce((a,b)=>a+b,0)/ns.length:0;
  $('stats').innerHTML=[['Siswa',R.length],['Rata-rata',fmt(Math.round(avg*100)/100)],['Tertinggi',ns.length?fmt(Math.max(...ns)):'-'],['Terendah',ns.length?fmt(Math.min(...ns)):'-']].map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
- $('tbl').innerHTML='<tr><th>Nama</th><th>Kelas</th><th class="num">Abs</th><th class="num">B</th><th class="num">S</th><th class="num">K</th><th class="num">Nilai</th><th></th></tr>'+
-  (R.length?R.map((r,i)=>`<tr><td>${esc(r.nama)||'<i>tanpa nama</i>'}</td><td>${esc(r.kelas)}</td><td class="num">${esc(r.absen)}</td><td class="num">${r.g.B+r.g.Bo}</td><td class="num">${r.g.S+r.g.D}</td><td class="num">${r.g.K}</td><td class="num"><b>${fmt(r.g.nilai)}</b></td><td><button class="del" data-id="${r.id}" aria-label="Hapus">✕</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mut)">Belum ada nilai untuk ujian ini.</td></tr>');
+ $('tbl').innerHTML='<tr><th>Nama</th><th>Kelas</th><th class="num">Abs</th><th class="num">B</th><th class="num">S</th><th class="num">K</th><th class="num">Nilai</th><th class="delc"></th></tr>'+
+  (R.length?R.map((r,i)=>`<tr><td>${esc(r.nama)||'<i>tanpa nama</i>'}</td><td>${esc(r.kelas)}</td><td class="num">${esc(r.absen)}</td><td class="num">${r.g.B+r.g.Bo}</td><td class="num">${r.g.S+r.g.D}</td><td class="num">${r.g.K}</td><td class="num"><b>${fmt(r.g.nilai)}</b></td><td class="delc"><button class="del" data-id="${r.id}" aria-label="Hapus">✕</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mut)">Belum ada nilai untuk ujian ini.</td></tr>');
  let h='';for(let q=0;q<E.n;q++){const c=R.filter(r=>['ok','bon'].includes(r.g.st[q])).length,p=R.length?Math.round(c/R.length*100):0;
   h+=`<div class="bar${R.length&&p<50?' low':''}"><b>${q+1}</b><i><em style="width:${p}%"></em></i><span>${R.length?p+'%':'-'}</span></div>`;}
  $('bars').innerHTML=h;}
@@ -643,8 +648,12 @@ $('sDel').onclick=async()=>{const k=$('sKelas').value.trim();if(!DB.rosters[k])r
  if(!await popup({type:'del',title:'Hapus daftar siswa?',msg:`Daftar ${k} (${DB.rosters[k].length} siswa) dihapus. Nilai yang sudah ada tetap aman.`,ok:'Hapus',cancel:'Batal',danger:true}))return;
  delete DB.rosters[k];push('saveRoster',{kelas:k,names:null});$('sNames').value='';renderSiswa();renderKelas();renderRekap();};
 
+// ================== KELOLA (tombol hapus disembunyikan) ==================
+function setKelola(on){document.body.classList.toggle('kelola',on);document.querySelectorAll('.kel').forEach(b=>b.textContent=on?'✓ Selesai kelola':'🔒 Kelola / hapus');}
+document.addEventListener('click',e=>{if(e.target.closest('.kel'))setKelola(!document.body.classList.contains('kelola'));});
+
 // ================== TAB ==================
-function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));}
+function tab(t){setKelola(false);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t);};
 function renderAll(){renderExamSel();renderKey();renderKelas();renderRekap();renderSiswa();}
 
