@@ -57,6 +57,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .btn.ghost{background:var(--pl);color:var(--pd)}
 .btn.warn{background:#FFE3E3;color:#C92A2A}
 .btn.big{width:100%;min-height:58px;font-size:17px}
+.acts .btn.big{width:auto}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
 #headCv{display:block;width:100%;border-radius:12px;border:1px solid var(--line);margin-bottom:12px;background:#fafcff}
@@ -73,10 +74,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     </div>
     <datalist id="kelasList"></datalist>
     <div class="acts">
-      <label class="btn big" for="fileIn">📷 Foto / upload lembar jawaban</label>
+      <label class="btn big" for="camIn" style="flex:1 1 160px">📷 Kamera</label>
+      <label class="btn big ghost" for="fileIn" style="flex:1 1 160px">🖼 Galeri</label>
+      <input id="camIn" type="file" accept="image/*" capture="environment" hidden>
       <input id="fileIn" type="file" accept="image/*" multiple hidden>
     </div>
-    <p class="hint">Foto lurus dari atas, terang, seluruh kotak jawaban (nomor 1–50) masuk. Bisa pilih banyak foto sekaligus.</p>
+    <p class="hint">Foto lurus dari atas, terang, seluruh kotak jawaban (nomor 1–50) masuk. Kamera: setelah simpan, kamera terbuka lagi untuk lembar berikutnya. Galeri: bisa pilih banyak foto sekaligus.</p>
   </div>
 
 <style>
@@ -451,7 +454,9 @@ function toast(type,title,msg='',ms=3200){document.querySelectorAll('.toast').fo
  t.innerHTML=`<div class="ic">${svg(type)}</div><div><b></b><span></span></div><i></i>`;t.querySelector('b').textContent=title;t.querySelector('span').textContent=msg;
  t.onclick=()=>t.remove();document.body.appendChild(t);toastT=setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),300);},ms);}
 let queue=[],curRes=null;
-$('fileIn').onchange=e=>{queue=[...e.target.files];e.target.value='';nextInQueue();};
+let src='';
+$('fileIn').onchange=e=>{src='gal';queue=[...e.target.files];e.target.value='';nextInQueue();};
+$('camIn').onchange=e=>{src='cam';queue=[...e.target.files];e.target.value='';nextInQueue();};
 $('skipBtn').onclick=()=>nextInQueue();
 async function nextInQueue(){
  if(!queue.length){$('skipBtn').hidden=true;return;}
@@ -530,7 +535,7 @@ $('saveBtn').onclick=async()=>{if(!curRes)return;const E=ex();
  toast('ok','Tersimpan ke rekap',`${rec.nama||'Tanpa nama'}${rec.kelas?' · '+rec.kelas:''} — nilai ${fmt(grade(curRes.ans,E).nilai)}`);
  $('fNama').value='';autoVal='';const n=parseInt($('fAbsen').value);$('fAbsen').value=isNaN(n)?'':n+1;autoName();$('headBox').hidden=true;
  $('result').style.display='none';curRes=null;renderKelas();renderRekap();
- if(queue.length)nextInQueue();else $('fNama').focus();};
+ if(queue.length)nextInQueue();else if(src==='cam'&&!dup){try{$('camIn').click();}catch(e){}}else window.scrollTo({top:0,behavior:'smooth'});};
 
 // ----- atur manual -----
 let drag=-1,mScale=1;
