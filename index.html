@@ -650,7 +650,9 @@ $('sDel').onclick=async()=>{const k=$('sKelas').value.trim();if(!DB.rosters[k])r
 
 // ================== KELOLA (tombol hapus disembunyikan) ==================
 function setKelola(on){document.body.classList.toggle('kelola',on);document.querySelectorAll('.kel').forEach(b=>b.textContent=on?'✓ Selesai kelola':'🔒 Kelola / hapus');}
-document.addEventListener('click',e=>{if(e.target.closest('.kel'))setKelola(!document.body.classList.contains('kelola'));});
+document.addEventListener('click',async e=>{if(!e.target.closest('.kel'))return;
+ if(document.body.classList.contains('kelola')){setKelola(false);return;}
+ if(await popup({type:'warn',title:'Buka mode hapus?',msg:'Tombol hapus akan muncul. Data yang dihapus tidak bisa dikembalikan.\nPastikan sudah Backup bila perlu.',ok:'Ya, buka',cancel:'Batal',danger:true}))setKelola(true);});
 
 // ================== TAB ==================
 function tab(t){setKelola(false);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));}
