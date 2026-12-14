@@ -49,10 +49,14 @@ async function readData(c) {
   data.exams = Array.isArray(data.exams) ? data.exams : [];
   data.results = Array.isArray(data.results) ? data.results : [];
   data.rosters = data.rosters && typeof data.rosters === 'object' ? data.rosters : {};
+  data.deleted = Array.isArray(data.deleted) ? data.deleted : [];
   return { data, sha: j.sha };
 }
 
+function tomb(data, id) { if (!data.deleted.includes(id)) data.deleted.push(id); if (data.deleted.length > 5000) data.deleted = data.deleted.slice(-5000); }
+
 function apply(data, op, p) {
+  const del = new Set(data.deleted);
   switch (op) {
     case 'addResult':
       if (!p || !p.id) throw new Error('data nilai tidak valid');
@@ -61,6 +65,7 @@ function apply(data, op, p) {
       break;
     case 'deleteResult':
       data.results = data.results.filter(r => r.id !== p.id);
+      tomb(data, p.id);
       break;
     case 'saveExam': {
       if (!p || !p.id) throw new Error('data ujian tidak valid');
@@ -71,14 +76,22 @@ function apply(data, op, p) {
     case 'deleteExam':
       data.exams = data.exams.filter(e => e.id !== p.id);
       data.results = data.results.filter(r => r.examId !== p.id);
+      tomb(data, p.id);
       break;
     case 'saveRoster':
       if (!p || !p.kelas) throw new Error('daftar siswa tidak valid');
-      if (Array.isArray(p.names)) data.rosters[p.kelas] = p.names; else delete data.rosters[p.kelas];
+      if (Array.isArray(p.names)) { data.rosters[p.kelas] = p.names; data.deleted = data.deleted.filter(x => x !== 'roster:' + p.kelas); }
+      else { delete data.rosters[p.kelas]; tomb(data, 'roster:' + p.kelas); }
       break;
+    case 'merge': { // kiriman tertunda dari HP: tambahkan yang belum ada
+      for (const e of (p && p.exams) || []) if (e && e.id && !del.has(e.id) && !data.exams.some(x => x.id === e.id)) data.exams.push(e);
+      for (const r of (p && p.results) || []) if (r && r.id && !del.has(r.id) && !del.has(r.examId) && !data.results.some(x => x.id === r.id)) data.results.push(r);
+      for (const [k, v] of Object.entries((p && p.rosters) || {})) if (Array.isArray(v) && !(k in data.rosters) && !del.has('roster:' + k)) data.rosters[k] = v;
+      break;
+    }
     case 'replace':
       if (!p || !Array.isArray(p.exams) || !Array.isArray(p.results)) throw new Error('backup tidak valid');
-      data.exams = p.exams; data.results = p.results; data.rosters = p.rosters || {};
+      data.exams = p.exams; data.results = p.results; data.rosters = p.rosters || {}; data.deleted = p.deleted || data.deleted;
       break;
     default:
       throw new Error('operasi tidak dikenal');
