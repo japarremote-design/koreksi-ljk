@@ -48,6 +48,7 @@ async function readData(c) {
   try { data = JSON.parse(text || '{}'); } catch { data = {}; }
   data.exams = Array.isArray(data.exams) ? data.exams : [];
   data.results = Array.isArray(data.results) ? data.results : [];
+  data.rosters = data.rosters && typeof data.rosters === 'object' ? data.rosters : {};
   return { data, sha: j.sha };
 }
 
@@ -71,9 +72,13 @@ function apply(data, op, p) {
       data.exams = data.exams.filter(e => e.id !== p.id);
       data.results = data.results.filter(r => r.examId !== p.id);
       break;
+    case 'saveRoster':
+      if (!p || !p.kelas) throw new Error('daftar siswa tidak valid');
+      if (Array.isArray(p.names)) data.rosters[p.kelas] = p.names; else delete data.rosters[p.kelas];
+      break;
     case 'replace':
       if (!p || !Array.isArray(p.exams) || !Array.isArray(p.results)) throw new Error('backup tidak valid');
-      data.exams = p.exams; data.results = p.results;
+      data.exams = p.exams; data.results = p.results; data.rosters = p.rosters || {};
       break;
     default:
       throw new Error('operasi tidak dikenal');

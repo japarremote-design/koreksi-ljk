@@ -26,9 +26,10 @@ Tanpa variabel di atas aplikasi tetap jalan dalam *mode lokal* (data hanya di br
 ## Cara pakai
 1. Tab **Kunci**: cek kunci & bonus (sudah terisi AAS Ganjil 2026/2027, 40 soal, bonus no. 25 & 40). Bisa juga *Ambil kunci dari foto*.
    Ujian/mapel lain: tombol **+ Ujian**.
-2. Tab **Koreksi**: isi nama, kelas, no. absen → foto/upload LJK → cek → **Simpan ke rekap**. Bisa pilih banyak foto sekaligus.
+2. Tab **Siswa** (sekali saja): isi kelas, tempel daftar nama urut absen.
+3. Tab **Koreksi**: isi kelas & no. absen awal (nama terisi otomatis; foto tulisan nama di lembar juga ditampilkan) → foto/upload LJK → cek → **Simpan ke rekap**. Bisa pilih banyak foto sekaligus.
    Salah baca? Ketuk bulatan di gambar atau kotak nomornya.
-3. Tab **Rekap**: filter per kelas, rata-rata, analisis butir soal, **Unduh Excel**.
+4. Tab **Rekap**: filter per kelas, daftar siswa yang belum dikoreksi, rata-rata, analisis butir soal, **Unduh Excel**.
 
 Nilai = (benar + bonus) ÷ jumlah soal × 100. Jawaban ganda dihitung salah.
 
