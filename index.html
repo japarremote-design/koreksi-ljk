@@ -147,7 +147,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <label class="f">Jumlah soal dipakai<input id="kN" type="number" min="1" max="50" inputmode="numeric"></label>
     </div>
     <div class="acts">
-      <label class="btn ghost" for="keyFile">📷 Ambil kunci dari foto</label>
+      <label class="btn" for="keyCam">📷 Foto kunci (kamera)</label>
+      <label class="btn ghost" for="keyFile">🖼 Kunci dari galeri</label>
+      <input id="keyCam" type="file" accept="image/*" capture="environment" hidden>
       <input id="keyFile" type="file" accept="image/*" hidden>
       <button class="btn warn" id="examDel">Hapus ujian ini</button>
       <button class="kel" type="button">🔒 Kelola / hapus</button>
@@ -641,7 +643,7 @@ $('keyRows').onclick=e=>{const t=e.target.closest('button');if(!t)return;const E
  if(t.dataset.b)E.bonus[q]=!E.bonus[q];else E.key[q]=t.dataset.o;renderKey();saveExam();};
 $('kName').oninput=e=>{ex().name=e.target.value;renderExamSel();saveExam();};
 $('kN').onchange=e=>{ex().n=Math.max(1,Math.min(50,parseInt(e.target.value)||40));renderKey();saveExam();renderRekap();};
-$('keyFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;loading('Membaca kunci jawaban…');
+$('keyFile').onchange=$('keyCam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;loading('Membaca kunci jawaban…');
  try{const cv=await loadCanvas(f);const A=analyze(cv);const E=ex();let bon=[],dbl=[];
   for(let q=0;q<E.n;q++){const a=A.ans[q];if(!a){E.bonus[q]=true;bon.push(q+1);}else if(a==='X'){dbl.push(q+1);}else{E.key[q]=a;E.bonus[q]=false;}}
   renderKey();saveExam();closePop();popup({type:dbl.length?'warn':'ok',title:'Kunci terbaca',msg:`Bonus: ${bon.join(', ')||'-'}${dbl.length?'\nGanda (isi manual): '+dbl.join(', '):''}\n\nMohon dicek sekali lagi.`});}
