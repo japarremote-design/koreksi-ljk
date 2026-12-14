@@ -415,7 +415,7 @@ async function api(method,body){const r=await fetch('/api/data',{method,headers:
  if(!r.ok)throw new Error('Server '+r.status);return r.json();}
 async function pull(){try{const d=await api('GET');online=true;
   if(d&&d.exams){if(!d.exams.length&&DB.exams.length){await push('replace',DB);}else DB=d;}DB.rosters=DB.rosters||{};
-  if(!DB.exams.find(e=>e.id===cur))cur=DB.exams[0]?.id;saveLocal();syncEl.textContent='☁ Tersimpan di server';renderAll();}
+  if(!DB.exams.find(e=>e.id===cur))cur=DB.exams[0]?.id;saveLocal();syncEl.textContent='☁ Tersimpan di server';renderAll();autoName();}
  catch(e){online=false;syncEl.textContent='Mode lokal (server belum aktif)';}}
 async function push(op,data){saveLocal();if(!online)return;syncEl.textContent='⏳ Menyimpan…';
  try{const d=await api('POST',{op,data});if(d&&d.exams){DB=d;DB.rosters=DB.rosters||{};saveLocal();renderSiswa();}syncEl.textContent='☁ Tersimpan di server';}
@@ -520,9 +520,15 @@ $('view').onclick=e=>{if(!curRes)return;const c=$('view'),rc=c.getBoundingClient
 $('qgrid').onclick=e=>{const t=e.target.closest('.q');if(!t)return;const q=+t.dataset.q,a=curRes.ans[q];
  const seq=[null,'A','B','C','D'];const i=seq.indexOf(a===undefined||a==='X'?null:a);curRes.ans[q]=seq[(i+1)%5];showResult();};
 let autoVal='';
-function autoName(){const k=$('fKelas').value.trim(),a=parseInt($('fAbsen').value),list=DB.rosters[k];const f=$('fNama');
- const v=list&&a>0&&list[a-1]?list[a-1]:'';if(!f.value.trim()||f.value===autoVal){f.value=v;autoVal=v;}f.classList.toggle('auto',!!v&&f.value===v);}
-['fKelas','fAbsen'].forEach(id=>$(id).addEventListener('input',autoName));
+const normK=k=>String(k||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function rosterKey(k){if(DB.rosters[k])return k;const n=normK(k);return n?Object.keys(DB.rosters).find(x=>normK(x)===n)||null:null;}
+function nextAbsen(k,list){const done=new Set(DB.results.filter(r=>r.examId===cur&&r.kelas===k).map(r=>String(r.absen)));for(let i=1;i<=list.length;i++)if(!done.has(String(i)))return i;return list.length+1;}
+function autoName(e){const fk=$('fKelas'),fa=$('fAbsen'),f=$('fNama');const key=rosterKey(fk.value.trim());const list=key&&DB.rosters[key];
+ if(key&&e&&e.type==='change'&&fk.value!==key)fk.value=key;
+ if(list&&!fa.value.trim()){fa.value=nextAbsen(key,list);}
+ const a=parseInt(fa.value);const v=list&&a>0&&list[a-1]?list[a-1]:'';
+ if(!f.value.trim()||f.value===autoVal){f.value=v;autoVal=v;}f.classList.toggle('auto',!!v&&f.value===v);}
+['fKelas','fAbsen'].forEach(id=>{$(id).addEventListener('input',autoName);$(id).addEventListener('change',autoName);});
 $('fNama').addEventListener('input',()=>$('fNama').classList.remove('auto'));
 ['fNama','fKelas','fAbsen'].forEach(id=>$(id).addEventListener('input',()=>{if(curRes)showResult();}));
 
@@ -630,6 +636,7 @@ function renderAll(){renderExamSel();renderKey();renderKelas();renderRekap();ren
 
 loadLocal();renderAll();pull();
 try{$('fKelas').value=localStorage.getItem(LS+'-kelas')||'';}catch(e){}
+autoName();
 $('fKelas').addEventListener('change',e=>{try{localStorage.setItem(LS+'-kelas',e.target.value);}catch(err){}});
 window.__omr={analyze,loadCanvas,grade,decide};
 }
