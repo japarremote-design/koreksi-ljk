@@ -17,11 +17,19 @@ Foto diproses langsung di HP/laptop (tidak di-upload). Yang disimpan hanya jawab
    |---|---|
    | `GITHUB_TOKEN` | token dari langkah 3 |
    | `GITHUB_REPO` | `namaakun/koreksi-ljk-data` |
-   | `APP_PIN` | PIN bebas, mis. `2627` (diminta sekali di tiap HP) |
+   | `APP_PIN` | **wajib**, minimal 8 karakter campuran huruf + angka. Dipakai semua guru. |
+   | `ADMIN_PIN` | **wajib** untuk hapus ujian, hapus daftar kelas, dan pulihkan backup. Minimal 8 karakter, beda dari `APP_PIN`, hanya untuk admin. |
    | `GITHUB_BRANCH` | (opsional) default `main` |
-   Lalu **Deploy**.
+   Lalu **Deploy**. Kalau `APP_PIN` kosong atau kurang dari 8 karakter, server menolak bekerja (aman secara bawaan).
 
 Tanpa variabel di atas aplikasi tetap jalan dalam *mode lokal* (data hanya di browser itu).
+
+## Keamanan
+- PIN salah 10 kali dari satu alamat IP → dikunci 15 menit. Pakai PIN panjang, jangan tanggal lahir / 1234.
+- PIN tersimpan di HP 30 hari, lalu diminta lagi. Tombol **Keluar** menghapus PIN & data dari HP itu.
+- Ganti `APP_PIN` (lalu Redeploy) kalau ada HP hilang atau guru berhenti.
+- Header keamanan (CSP, anti-iframe, dll.) ada di `vercel.json`. SheetJS disimpan sendiri di `vendor/` (paket resmi npm `xlsx@0.18.5`, hanya dipakai untuk *menulis* Excel).
+- **Data pribadi siswa (UU PDP):** repo data wajib **privat**. Setiap simpan menjadi commit, jadi data lama tetap ada di riwayat git repo data walau sudah "dihapus" di aplikasi — sekaligus berguna sebagai cadangan. Untuk menghapus permanen, hapus/buat ulang repo data.
 
 ## Cara pakai
 1. Tab **Kunci**: cek kunci & bonus (sudah terisi AAS Ganjil 2026/2027, 40 soal, bonus no. 25 & 40). Bisa juga *Ambil kunci dari foto*.
