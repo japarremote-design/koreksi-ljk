@@ -98,6 +98,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 #manualBox{display:none;margin-top:12px}
+.sens{margin-top:14px;font-size:13px;color:var(--mut);font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg button{flex:1 1 70px;min-height:40px;border-radius:12px;border:1.5px solid #90CAF9;background:#fff;color:var(--pd);font-weight:700;font-size:13px}
+.seg button.on{background:var(--p);border-color:var(--p);color:#fff}
 #manualBox canvas{width:100%;display:block;border-radius:12px;touch-action:none;background:#000}
 </style>
   <div class="card" id="result">
@@ -112,6 +116,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <div class="legend"><span><i style="background:var(--ok)"></i>Benar</span><span><i style="background:var(--no)"></i>Salah (lingkar hijau = kunci)</span><span><i style="background:var(--dbl)"></i>Ganda</span><span><i style="background:var(--nil)"></i>Kosong</span><span><i style="background:var(--bon)"></i>Bonus</span></div>
     <p class="hint">Kalau ada yang terbaca keliru, ketuk bulatan di gambar (atau kotak nomor di bawah) untuk membetulkan.</p>
     <div class="qgrid" id="qgrid"></div>
+    <div class="sens"><span>Arsiran tipis? Kepekaan baca:</span><div class="seg" id="sens"><button data-l="0">Otomatis</button><button data-l="1">Normal</button><button data-l="2">Peka</button><button data-l="3">Sangat peka</button></div></div>
     <div class="acts">
       <button class="btn" id="saveBtn">Simpan ke rekap</button>
       <button class="btn ghost" id="manualBtn">Atur posisi manual</button>
@@ -373,32 +378,43 @@ function fitGrid(P,pts,cor,sp,K0,H0){
  return{H,K:bK,sp,matched:n};}
 function inkAt(P,x,y,r){const{W,H,mask}=P;let s=0,n=0;x|=0;y|=0;r|=0;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){if(xx<0||yy<0||xx>=W||yy>=H)continue;n++;s+=mask[yy*W+xx];}return n?s/n:0;}
 
-function readFills(P,G){
+function readFills(P,G){ // skor kegelapan rata-rata di dalam bulatan (0 = putih kertas)
  const{W,H:Hh,g,box}=P,{H,K}=G,out=[];
  for(let q=0;q<L.maxQ;q++){const{b,r}=qPos(q),row=[];
   for(let o=0;o<L.opts;o++){const u=b*K+o;const[x,y]=ap(H,u,r);const[x2,y2]=ap(H,u+1,r);const sp=Math.hypot(x2-x,y2-y);
-   const ri=sp*.3,R=Math.round(sp*1.6);const bg=box(Math.round(x),Math.round(y),R);let n=0,dk=0;
+   const ri=sp*.32,R=Math.round(sp*1.6);const bg=Math.max(1,box(Math.round(x),Math.round(y),R));let n=0,sm=0;
    for(let yy=Math.floor(y-ri);yy<=Math.ceil(y+ri);yy++)for(let xx=Math.floor(x-ri);xx<=Math.ceil(x+ri);xx++){
-    if(xx<0||yy<0||xx>=W||yy>=Hh||(xx-x)**2+(yy-y)**2>ri*ri)continue;n++;if(g[yy*W+xx]<bg*.72)dk++;}
-   row.push(n?dk/n:0);}
+    if(xx<0||yy<0||xx>=W||yy>=Hh||(xx-x)**2+(yy-y)**2>ri*ri)continue;n++;sm+=Math.max(0,1-g[yy*W+xx]/bg);}
+   row.push(n?sm/n:0);}
   out.push(row);}
  return out;}
-function decide(F){
- const all=F.flat().sort((a,b)=>a-b),e=all[Math.floor(all.length*.5)];
- const T=Math.max(.3,e+.2);
- return F.map(row=>{const idx=row.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
-  const on=idx.filter(([v])=>v>=T);
-  if(!on.length)return null;
-  if(on.length>1&&on[0][0]-on[1][0]<.22)return'X';
-  return OPT[on[0][1]];});}
-
+let LV=0;try{LV=+localStorage.getItem('koreksi-ljk-v1-lv')||0;}catch(e){}
+const SENS=[0,.11,.07,.045]; // 0 = otomatis, lalu normal, peka, sangat peka
+function autoThr(X){ // cari batas otomatis: pisahkan jawaban (kontras tinggi) dari yang kosong
+ const c=X.map(r=>{const v=[...r].sort((a,b)=>b-a);return v[0]-(v[2]+v[3])/2;}).sort((a,b)=>a-b);
+ let best=.11,bv=-1;for(let i=3;i<c.length-3;i++){const lo=c.slice(0,i),hi=c.slice(i),ml=lo.reduce((a,b)=>a+b,0)/lo.length,mh=hi.reduce((a,b)=>a+b,0)/hi.length;
+  const v=lo.length*hi.length*(mh-ml)**2;if(v>bv&&mh-ml>.07){bv=v;best=(c[i-1]+c[i])/2;}}
+ return Math.min(.11,Math.max(.035,best));}
+function decide(D,lv=0){
+ // patokan kosong per kolom huruf (huruf A/B/C/D tercetak beda tebalnya)
+ const base=[0,1,2,3].map(o=>{const v=D.map(r=>r[o]).sort((a,b)=>a-b);return v[Math.floor(v.length*.4)];});
+ const X=D.map(r=>r.map((v,o)=>v-base[o]));
+ const thr=SENS[lv]||autoThr(X);
+ const marks=X.map(()=>[0,0,0,0]);
+ const ans=X.map((row,q)=>{const idx=row.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);const[s1,i1]=idx[0],[s2,i2]=idx[1];
+  const rest=(idx[2][0]+idx[3][0])/2;
+  if(s1<thr||s1-rest<thr)return null;
+  marks[q][i1]=1;
+  if(s2>=thr&&s2-rest>=thr&&s2>=s1*.6){marks[q][i2]=1;return'X';}
+  return OPT[i1];});
+ ans.marks=marks;return ans;}
 function analyze(cv,manual){
  const P=prep(cv);blobs(P);
  let G;
  if(manual){const pts=manual.pts||[];G=fitGrid(P,manual.cands||[],manual.cor,manual.sp,manual.K);
   if(G.matched<60)G.H=H4(manual.K,manual.cor);G.cands=manual.cands;}
  else G=detect(P);
- const F=readFills(P,G);return{P,G,F,ans:decide(F)};}
+ const D=readFills(P,G),ans=decide(D,LV);return{P,G,D,F:ans.marks,ans};}
 
 // ================== DATA ==================
 const DEF_KEY='BBBBCDBBCB'+'BAACBCDCBB'+'CCAA-AAAAA'+'CDCBAAABA-';
@@ -503,7 +519,7 @@ function showResult(){
  const nm=$('fNama').value.trim(),kl=$('fKelas').value.trim(),ab=$('fAbsen').value.trim();
  $('rNama').textContent=(nm||'Tanpa nama')+(kl?' · '+kl:'')+(ab?' · No. '+ab:'');
  $('chips').innerHTML=[['ok','Benar',g.B],['no','Salah',g.S],['nil','Kosong',g.K],['dbl','Ganda',g.D],['bon','Bonus',g.Bo]].filter(c=>c[2]||c[0]!=='dbl'&&c[0]!=='bon').map(c=>`<span class="chip c-${c[0]}">${c[1]} ${c[2]}</span>`).join('');
- drawView(g);
+ drawView(g);renderSens();
  $('qgrid').innerHTML=g.st.map((s,q)=>`<button class="q c-${s}" data-q="${q}">${q+1}<small>${R.ans[q]==='X'?'ganda':R.ans[q]||'–'}${s==='no'?' → '+E.key[q]:''}</small></button>`).join('');}
 function drawHead(){const R=curRes;$('headBox').hidden=!R;if(!R||R.head)return;
  const{H,K}=R.G,S=40,u0=-2.4,u1=2*K+.6,v0=-7.7,v1=-2.6,W=Math.round((u1-u0)*S),Hh=Math.round((v1-v0)*S);
@@ -511,6 +527,9 @@ function drawHead(){const R=curRes;$('headBox').hidden=!R;if(!R||R.head)return;
  for(let py=0;py<Hh;py++){const v=v0+py/S;for(let px=0;px<W;px++){let[x,y]=ap(H,u0+px/S,v);x=Math.round(x);y=Math.round(y);const k=(py*W+px)*4;
   if(x<0||y<0||x>=SW||y>=SH){o[k]=o[k+1]=o[k+2]=235;o[k+3]=255;continue;}const j=(y*SW+x)*4;o[k]=src[j];o[k+1]=src[j+1];o[k+2]=src[j+2];o[k+3]=255;}}
  ctx.putImageData(img,0,0);R.head=1;}
+function renderSens(){document.querySelectorAll('#sens button').forEach(b=>b.classList.toggle('on',+b.dataset.l===LV));}
+$('sens').onclick=e=>{const b=e.target.closest('button');if(!b)return;LV=+b.dataset.l;try{localStorage.setItem(LS+'-lv',LV);}catch(err){}renderSens();
+ if(curRes&&curRes.D){const a=decide(curRes.D,LV);curRes.ans=a.slice();curRes.F=a.marks;showResult();toast('info','Dibaca ulang',`Kepekaan: ${b.textContent} · nilai ${fmt(grade(curRes.ans,ex()).nilai)}`,2500);}};
 function drawView(g){
  const R=curRes,E=ex(),{H,K}=R.G,U=(L.blocks-1)*K+L.opts-1;
  const u0=-2.1,u1=U+.8,v0=-.8,v1=L.rows-.2,W=Math.round((u1-u0)*VS),Hh=Math.round((v1-v0)*VS);
@@ -528,7 +547,7 @@ function drawView(g){
   const s=g.st[q],a=R.ans[q];
   if(s==='nil'||s==='bon'){const[x,y]=P(b*K+1.5,r);ctx.strokeStyle=col[s];ctx.setLineDash(s==='nil'?[6,5]:[]);ctx.beginPath();ctx.roundRect(x-VS*2.05,y-VS*.5,VS*4.1,VS,VS*.5);ctx.stroke();ctx.setLineDash([]);}
   for(let o=0;o<L.opts;o++){const[x,y]=P(b*K+o,r);
-   const chosen=a===OPT[o]||(a==='X'&&R.F[q][o]>=.3);
+   const chosen=a===OPT[o]||(a==='X'&&R.F[q][o]);
    if(chosen&&s!=='bon'){ctx.strokeStyle=col[s==='dbl'?'dbl':s];ctx.beginPath();ctx.arc(x,y,VS*.47,0,7);ctx.stroke();}
    if(s==='no'&&E.key[q]===OPT[o]){ctx.strokeStyle=col.ok;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(x,y,VS*.47,0,7);ctx.stroke();ctx.setLineDash([]);}}}}
 $('view').onclick=e=>{if(!curRes)return;const c=$('view'),rc=c.getBoundingClientRect(),K=curRes.G.K;
