@@ -163,6 +163,7 @@ th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;white-
 td:first-child{white-space:normal;min-width:110px}
 th{font-size:12px;color:var(--mut)}
 td.num,th.num{text-align:right}
+.ulang{border:0;border-radius:10px;background:var(--pl);color:var(--pd);font-weight:700;font-size:13px;min-height:36px;padding:0 10px;white-space:nowrap}
 .del{border:0;background:none;color:#C92A2A;font-weight:700;min-height:36px}
 body:not(.kelola) .del,body:not(.kelola) .delc,body:not(.kelola) #examDel,body:not(.kelola) #sDel{display:none!important}
 .kel{border:0;background:none;color:var(--mut);font-weight:700;font-size:14px;min-height:44px;padding:0 4px;margin-left:auto}
@@ -554,13 +555,15 @@ $('fNama').addEventListener('input',()=>$('fNama').classList.remove('auto'));
 $('saveBtn').onclick=async()=>{if(!curRes)return;const E=ex();
  const kv=$('fKelas').value.trim(),rec0={kelas:rosterKey(kv)||kv,absen:$('fAbsen').value.trim()};$('fKelas').value=rec0.kelas;
  const dup=rec0.absen&&DB.results.find(r=>r.examId===E.id&&normK(r.kelas)===normK(rec0.kelas)&&String(r.absen)===rec0.absen);
- if(dup){if(!await popup({type:'warn',title:'Absen sudah ada',msg:`${rec0.kelas} no. ${rec0.absen} sudah dikoreksi (${dup.nama||'tanpa nama'}, nilai ${fmt(grade(dup.ans.map(a=>a||null),E).nilai)}).\nGanti dengan lembar ini?`,ok:'Ganti',cancel:'Batal'}))return;DB.results=DB.results.filter(r=>r!==dup);push('deleteResult',{id:dup.id});}
+ if(dup&&reRec&&dup.id===reRec.id){DB.results=DB.results.filter(r=>r!==dup);push('deleteResult',{id:dup.id});}
+ else if(dup){if(!await popup({type:'warn',title:'Absen sudah ada',msg:`${rec0.kelas} no. ${rec0.absen} sudah dikoreksi (${dup.nama||'tanpa nama'}, nilai ${fmt(grade(dup.ans.map(a=>a||null),E).nilai)}).\nGanti dengan lembar ini?`,ok:'Ganti',cancel:'Batal'}))return;DB.results=DB.results.filter(r=>r!==dup);push('deleteResult',{id:dup.id});}
  const rec={id:uid(),examId:E.id,nama:$('fNama').value.trim(),kelas:rec0.kelas,absen:rec0.absen,ans:curRes.ans.slice(0,L.maxQ).map(a=>a||''),t:Date.now()};
  DB.results.push(rec);push('addResult',rec);
  toast('ok','Tersimpan ke rekap',`${rec.nama||'Tanpa nama'}${rec.kelas?' · '+rec.kelas:''} — nilai ${fmt(grade(curRes.ans,E).nilai)}`);
- $('fNama').value='';autoVal='';const n=parseInt($('fAbsen').value);$('fAbsen').value=isNaN(n)?'':n+1;autoName();$('headBox').hidden=true;
+ const wasRe=reRec&&dup&&dup.id===reRec.id;reRec=null;
+ $('fNama').value='';autoVal='';const n=parseInt($('fAbsen').value);$('fAbsen').value=wasRe?'':isNaN(n)?'':n+1;autoName();$('headBox').hidden=true;
  $('result').style.display='none';curRes=null;renderKelas();renderRekap();
- if(queue.length)nextInQueue();else if(src==='cam'&&!dup){try{$('camIn').click();}catch(e){}}else window.scrollTo({top:0,behavior:'smooth'});};
+ if(wasRe){tab('rekap');}else if(queue.length)nextInQueue();else if(src==='cam'&&!dup){try{$('camIn').click();}catch(e){}}else window.scrollTo({top:0,behavior:'smooth'});};
 
 // ----- atur manual -----
 let drag=-1,mScale=1;
@@ -616,11 +619,19 @@ function renderRekap(){const E=ex(),R=rows();
   $('miss').innerHTML=m.length?m.map(([i,n])=>`<span class="chip c-nil">${i}. ${esc(n)}</span>`).join(''):'<span class="chip c-ok">Semua sudah dikoreksi</span>';}
  const ns=R.map(r=>r.g.nilai),avg=ns.length?ns.reduce((a,b)=>a+b,0)/ns.length:0;
  $('stats').innerHTML=[['Siswa',R.length],['Rata-rata',fmt(Math.round(avg*100)/100)],['Tertinggi',ns.length?fmt(Math.max(...ns)):'-'],['Terendah',ns.length?fmt(Math.min(...ns)):'-']].map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
- $('tbl').innerHTML='<tr><th>Nama</th><th>Kelas</th><th class="num">Abs</th><th class="num">B</th><th class="num">S</th><th class="num">K</th><th class="num">Nilai</th><th class="delc"></th></tr>'+
-  (R.length?R.map((r,i)=>`<tr><td>${esc(r.nama)||'<i>tanpa nama</i>'}</td><td>${esc(r.kelas)}</td><td class="num">${esc(r.absen)}</td><td class="num">${r.g.B+r.g.Bo}</td><td class="num">${r.g.S+r.g.D}</td><td class="num">${r.g.K}</td><td class="num"><b>${fmt(r.g.nilai)}</b></td><td class="delc"><button class="del" data-id="${r.id}" aria-label="Hapus">✕</button></td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mut)">Belum ada nilai untuk ujian ini.</td></tr>');
+ $('tbl').innerHTML='<tr><th>Nama</th><th>Kelas</th><th class="num">Abs</th><th class="num">B</th><th class="num">S</th><th class="num">K</th><th class="num">Nilai</th><th></th><th class="delc"></th></tr>'+
+  (R.length?R.map((r,i)=>`<tr><td>${esc(r.nama)||'<i>tanpa nama</i>'}</td><td>${esc(r.kelas)}</td><td class="num">${esc(r.absen)}</td><td class="num">${r.g.B+r.g.Bo}</td><td class="num">${r.g.S+r.g.D}</td><td class="num">${r.g.K}</td><td class="num"><b>${fmt(r.g.nilai)}</b></td><td><button class="ulang" data-id="${r.id}" aria-label="Foto ulang">📷 Ulang</button></td><td class="delc"><button class="del" data-id="${r.id}" aria-label="Hapus">✕</button></td></tr>`).join(''):'<tr><td colspan="9" style="color:var(--mut)">Belum ada nilai untuk ujian ini.</td></tr>');
  let h='';for(let q=0;q<E.n;q++){const c=R.filter(r=>['ok','bon'].includes(r.g.st[q])).length,p=R.length?Math.round(c/R.length*100):0;
   h+=`<div class="bar${R.length&&p<50?' low':''}"><b>${q+1}</b><i><em style="width:${p}%"></em></i><span>${R.length?p+'%':'-'}</span></div>`;}
  $('bars').innerHTML=h;}
+let reRec=null;
+$('tbl').addEventListener('click',async e=>{const u=e.target.closest('.ulang');if(!u)return;const r=DB.results.find(x=>x.id===u.dataset.id);if(!r)return;
+ const old=fmt(grade(r.ans.map(a=>a||null),ex()).nilai);
+ if(!await popup({type:'warn',title:'Koreksi ulang?',msg:`${r.nama||'Tanpa nama'} · ${r.kelas} · no. ${r.absen}\nNilai lama ${old} akan diganti dengan hasil foto baru setelah disimpan.`,ok:'Ya, foto ulang',cancel:'Batal'}))return;
+ reRec=r;queue=[];tab('koreksi');$('fKelas').value=r.kelas;$('fAbsen').value=r.absen;$('fNama').value=r.nama;autoVal='';$('fNama').classList.remove('auto');
+ $('result').style.display='none';curRes=null;window.scrollTo({top:0});
+ toast('info','Foto ulang: '+(r.nama||'tanpa nama'),`${r.kelas} · no. ${r.absen} — nilai lama ${old}`,4000);
+ try{$('camIn').click();}catch(err){}});
 $('tbl').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;const r=DB.results.find(x=>x.id===b.dataset.id);
  if(!await popup({type:'del',title:'Hapus nilai?',msg:`${r.nama||'Tanpa nama'}${r.kelas?' · '+r.kelas:''} — nilai ${fmt(grade(r.ans.map(a=>a||null),ex()).nilai)}`,ok:'Hapus',cancel:'Batal',danger:true}))return;DB.results=DB.results.filter(x=>x!==r);push('deleteResult',{id:r.id});renderKelas();renderRekap();};
 $('rKelas').onchange=renderRekap;$('rSort').onchange=renderRekap;
