@@ -85,7 +85,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <div id="headBox" hidden><div class="hint" style="margin:0 0 6px">Tulisan di lembar jawaban:</div><canvas id="headCv"></canvas></div>
     <div class="row">
       <label class="f">Nama siswa<input id="fNama" autocomplete="off"></label>
-      <label class="f">Kelas<input id="fKelas" list="kelasList" autocomplete="off" placeholder="mis. IX-A"></label>
+      <label class="f">Kelas<select id="fKelasSel"></select><input id="fKelas" list="kelasList" autocomplete="off" placeholder="Ketik nama kelas, mis. IX-A" hidden></label>
       <label class="f">No. absen<input id="fAbsen" inputmode="numeric" autocomplete="off"></label>
     </div>
     <datalist id="kelasList"></datalist>

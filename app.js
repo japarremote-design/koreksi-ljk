@@ -453,9 +453,19 @@ $('examNew').onclick=async()=>{const nm=await popup({type:'ask',title:'Ujian bar
 // ================== REKAP ==================
 function rows(){const E=ex(),k=$('rKelas').value;let R=DB.results.filter(r=>r.examId===E.id&&(!k||normK(r.kelas)===normK(k))).map(r=>({...r,g:grade(r.ans.map(a=>a||null),E)}));
  const s=$('rSort').value;R.sort(s==='nilai'?(a,b)=>b.g.nilai-a.g.nilai:s==='nama'?(a,b)=>a.nama.localeCompare(b.nama):(a,b)=>(a.kelas.localeCompare(b.kelas))||((parseInt(a.absen)||999)-(parseInt(b.absen)||999)));return R;}
+// ---- pilih kelas: daftar pilihan (dropdown), plus "Kelas lain" untuk mengetik ----
+let KLS=[];
+function syncKelasSel(){const sel=$('fKelasSel'),inp=$('fKelas'),v=inp.value.trim(),key=v?(rosterKey(v)||v):'';
+ sel.innerHTML='<option value="">— Pilih kelas —</option>'+KLS.map(k=>`<option value="${esc(k)}">${esc(k)}${DB.rosters[k]?` (${DB.rosters[k].length} siswa)`:''}</option>`).join('')+'<option value="__lain">✎ Kelas lain / ketik baru…</option>';
+ const known=KLS.includes(key);sel.value=known?key:(v||!KLS.length?'__lain':'');inp.hidden=!(sel.value==='__lain');if(known&&inp.value!==key)inp.value=key;}
+function pilihKelas(){const sel=$('fKelasSel'),inp=$('fKelas');
+ if(sel.value==='__lain'){inp.hidden=false;inp.value='';inp.focus();}else{inp.hidden=true;inp.value=sel.value;}
+ $('fAbsen').value='';$('fNama').value='';autoVal='';
+ inp.dispatchEvent(new Event('input'));inp.dispatchEvent(new Event('change'));}
 function renderKelas(){const E=ex(),ks=[...new Set([...DB.results.filter(r=>r.examId===E.id).map(r=>rosterKey(r.kelas)||r.kelas),...Object.keys(DB.rosters)].filter(Boolean))].sort();
  const all=[...new Set([...DB.results.map(r=>r.kelas),...Object.keys(DB.rosters)].filter(Boolean))].sort();
  $('kelasList').innerHTML=all.map(k=>`<option value="${esc(k)}">`).join('');
+ KLS=[...new Set([...Object.keys(DB.rosters),...all.map(k=>rosterKey(k)||k)])].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));syncKelasSel();
  const v=$('rKelas').value;$('rKelas').innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option${k===v?' selected':''}>${esc(k)}</option>`).join('');}
 function renderRekap(){const E=ex(),R=rows();
  const k=$('rKelas').value,ro=k&&DB.rosters[k];$('missCard').hidden=!ro;
@@ -472,7 +482,7 @@ let reRec=null;
 $('tbl').addEventListener('click',async e=>{const u=e.target.closest('.ulang');if(!u)return;const r=DB.results.find(x=>x.id===u.dataset.id);if(!r)return;
  const old=fmt(grade(r.ans.map(a=>a||null),ex()).nilai);
  if(!await popup({type:'warn',title:'Koreksi ulang?',msg:`${r.nama||'Tanpa nama'} · ${r.kelas} · no. ${r.absen}\nNilai lama ${old} akan diganti dengan hasil foto baru setelah disimpan.`,ok:'Ya, foto ulang',cancel:'Batal'}))return;
- reRec=r;queue=[];tab('koreksi');$('fKelas').value=r.kelas;$('fAbsen').value=r.absen;$('fNama').value=r.nama;autoVal='';$('fNama').classList.remove('auto');
+ reRec=r;queue=[];tab('koreksi');$('fKelas').value=r.kelas;syncKelasSel();$('fAbsen').value=r.absen;$('fNama').value=r.nama;autoVal='';$('fNama').classList.remove('auto');
  $('result').style.display='none';curRes=null;window.scrollTo({top:0});
  toast('info','Foto ulang: '+(r.nama||'tanpa nama'),`${r.kelas} · no. ${r.absen} — nilai lama ${old}`,4000);
  try{$('camIn').click();}catch(err){}});
@@ -543,6 +553,7 @@ $('infoBtn').onclick=()=>showInfo();
  if(!seen||inApp){await showInfo();try{localStorage.setItem(LS+'-info','1');}catch(e){}}
  pull();})();
 try{$('fKelas').value=localStorage.getItem(LS+'-kelas')||'';}catch(e){}
+$('fKelasSel').addEventListener('change',pilihKelas);syncKelasSel();
 autoName();
 $('fKelas').addEventListener('change',e=>{try{localStorage.setItem(LS+'-kelas',e.target.value);}catch(err){}});
 window.__omr={analyze,loadCanvas,grade,decide};
