@@ -479,7 +479,9 @@ $('tbl').addEventListener('click',async e=>{const u=e.target.closest('.ulang');i
 $('tbl').onclick=async e=>{const b=e.target.closest('.del');if(!b)return;const r=DB.results.find(x=>x.id===b.dataset.id);
  if(!await popup({type:'del',title:'Hapus nilai?',msg:`${r.nama||'Tanpa nama'}${r.kelas?' · '+r.kelas:''} — nilai ${fmt(grade(r.ans.map(a=>a||null),ex()).nilai)}`,ok:'Hapus',cancel:'Batal',danger:true}))return;DB.results=DB.results.filter(x=>x!==r);push('deleteResult',{id:r.id});renderKelas();renderRekap();};
 $('rKelas').onchange=renderRekap;$('rSort').onchange=renderRekap;
-$('xlsBtn').onclick=()=>{const E=ex(),R=rows();if(!window.XLSX){popup({type:'warn',title:'Sebentar…',msg:'Modul Excel belum termuat. Coba tekan lagi beberapa detik lagi.'});return;}
+$('xlsBtn').onclick=async()=>{const E=ex(),R=rows();if(!window.XLSX){popup({type:'warn',title:'Sebentar…',msg:'Modul Excel belum termuat. Coba tekan lagi beberapa detik lagi.'});return;}
+ if(!R.length){popup({type:'info',title:'Belum ada nilai',msg:'Belum ada nilai untuk ujian/kelas ini.'});return;}
+ if(!await popup({type:'warn',title:'Sebelum unduh nilai',msg:`${R.length} siswa · ${E.name}${$('rKelas').value?' · '+$('rKelas').value:''}\n\nPastikan hasil koreksi sudah benar dan akurat dengan UJI PETIK: cocokkan manual beberapa LJK (mis. 3–5 lembar) dengan hasil di aplikasi.\n\nDisclaimer: SiKoreksi adalah alat bantu untuk mempercepat pekerjaan Anda, namun SiKoreksi juga bisa membuat kesalahan (mis. arsiran tipis, coretan, tipex, foto buram). Tanggung jawab nilai akhir tetap pada guru.`,ok:'Saya mengerti, unduh',cancel:'Cek lagi'}))return;
  const head=['No','Nama','Kelas','No. Absen','Benar','Salah','Kosong','Ganda','Bonus','Nilai',...Array.from({length:E.n},(_,i)=>String(i+1))];
  const key=['','KUNCI','','','','','','','','',...Array.from({length:E.n},(_,i)=>E.bonus[i]?'BONUS':E.key[i]||'')];
  const data=[head,key,...R.map((r,i)=>[i+1,r.nama,r.kelas,r.absen,r.g.B,r.g.S,r.g.K,r.g.D,r.g.Bo,r.g.nilai,...r.ans.slice(0,E.n).map(a=>a==='X'?'ganda':a||'')])];
