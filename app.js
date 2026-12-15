@@ -305,7 +305,16 @@ function toast(type,title,msg='',ms=3200){document.querySelectorAll('.toast').fo
  t.innerHTML=`<div class="ic">${svg(type)}</div><div><b></b><span></span></div><i></i>`;t.querySelector('b').textContent=title;t.querySelector('span').textContent=msg;
  t.onclick=()=>t.remove();document.body.appendChild(t);toastT=setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),300);},ms);}
 let queue=[],curRes=null;
-let src='';
+let src='',siapKey='';
+async function siapFoto(){const kv=$('fKelas').value.trim(),key=rosterKey(kv)||kv,list=key&&DB.rosters[key];const id=cur+'|'+normK(key);
+ if(siapKey===id)return true;
+ if(!kv){popup({type:'info',title:'Kelas belum diisi',msg:'Pilih atau ketik kelas dulu sebelum memfoto.'});return false;}
+ const a=parseInt($('fAbsen').value)||1;
+ const ok=await popup({type:'ask',title:'Sebelum mulai memfoto',msg:`Ujian: ${ex().name}\nKelas: ${key}${list?` (${list.length} siswa)`:' (belum ada daftar siswa)'}\nMulai: no. ${a}${list&&list[a-1]?' — '+list[a-1]:''}\n\nApakah Anda sudah yakin urutan nama siswa SAMA dengan urutan LJK dan nama kelas sudah benar?`,ok:'Ya, mulai',cancel:'Cek lagi'});
+ if(ok)siapKey=id;return!!ok;}
+document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',async()=>{if(await siapFoto())$(b.dataset.pick).click();}));
+['fKelas'].forEach(i=>$(i).addEventListener('change',()=>{siapKey='';}));
+$('examSel').addEventListener('change',()=>{siapKey='';});
 $('fileIn').onchange=e=>{src='gal';queue=[...e.target.files];e.target.value='';nextInQueue();};
 $('camIn').onchange=e=>{src='cam';queue=[...e.target.files];e.target.value='';nextInQueue();};
 $('skipBtn').onclick=()=>nextInQueue();
@@ -488,9 +497,11 @@ function renderSiswa(){const ks=Object.keys(DB.rosters).sort();
  $('sList').innerHTML=ks.length?ks.map(k=>`<button class="chip" style="background:var(--p);border:0" data-k="${esc(k)}">${esc(k)} · ${DB.rosters[k].length} siswa</button>`).join(''):'<span class="hint">Belum ada. Isi kelas & tempel nama di atas.</span>';}
 $('sList').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;$('sKelas').value=b.dataset.k;$('sNames').value=DB.rosters[b.dataset.k].join('\n');};
 $('sKelas').addEventListener('change',()=>{const l=DB.rosters[$('sKelas').value.trim()];if(l)$('sNames').value=l.join('\n');});
-$('sSave').onclick=()=>{const k=$('sKelas').value.trim();const names=$('sNames').value.split(/\r?\n/).map(x=>x.split('\t').filter(c=>/[a-z]/i.test(c)).sort((a,b)=>b.length-a.length)[0]||'').map(x=>x.trim()).filter(Boolean);
+$('sSave').onclick=async()=>{const k=$('sKelas').value.trim();const names=$('sNames').value.split(/\r?\n/).map(x=>x.split('\t').filter(c=>/[a-z]/i.test(c)).sort((a,b)=>b.length-a.length)[0]||'').map(x=>x.trim()).filter(Boolean);
  if(!k){popup({type:'info',title:'Kelas belum diisi',msg:'Isi nama kelas dulu, mis. IX-A.'});return;}
  if(!names.length){popup({type:'info',title:'Daftar kosong',msg:'Tempel nama siswa, satu nama per baris.'});return;}
+ const ada=DB.rosters[k];
+ if(!await popup({type:'ask',title:'Sudah yakin?',msg:`Kelas: ${k}\nJumlah: ${names.length} siswa\nNo. 1: ${names[0]}\nNo. ${names.length}: ${names[names.length-1]}\n\nApakah Anda sudah yakin urutan nama siswa SAMA dengan urutan LJK (no. absen) dan nama kelas sudah benar?`+(ada?`\n\n⚠ Daftar ${k} yang lama (${ada.length} siswa) akan diganti.`:''),ok:'Ya, sudah yakin',cancel:'Cek lagi'}))return;
  DB.rosters[k]=names;push('saveRoster',{kelas:k,names});renderSiswa();renderKelas();renderRekap();autoName();
  toast('ok','Daftar siswa tersimpan',`${k} · ${names.length} siswa`);};
 $('sDel').onclick=async()=>{const k=$('sKelas').value.trim();if(!DB.rosters[k])return;

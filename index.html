@@ -89,8 +89,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     </div>
     <datalist id="kelasList"></datalist>
     <div class="acts">
-      <label class="btn big" for="camIn" style="flex:1 1 160px">📷 Kamera</label>
-      <label class="btn big ghost" for="fileIn" style="flex:1 1 160px">🖼 Galeri</label>
+      <button type="button" class="btn big" data-pick="camIn" style="flex:1 1 160px">📷 Kamera</button>
+      <button type="button" class="btn big ghost" data-pick="fileIn" style="flex:1 1 160px">🖼 Galeri</button>
       <input id="camIn" type="file" accept="image/*" capture="environment" hidden>
       <input id="fileIn" type="file" accept="image/*" multiple hidden>
     </div>
