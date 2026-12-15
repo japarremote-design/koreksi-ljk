@@ -289,7 +289,7 @@ let popDone=null;
 function popup({type='info',title='',msg='',input=null,ok='OK',cancel=null,danger=false}={}){
  if(popDone)popDone(null);
  const P=$('pop');P.className='pop t-'+type;P.hidden=false;
- $('popI').innerHTML=type==='load'?'<div class="spin"></div>':svg(type);$('popT').textContent=title;$('popM').textContent=msg;
+ $('popI').innerHTML=type==='load'?'<div class="spin"></div>':svg(type);$('popT').textContent=title;$('popM').textContent=msg;$('popM').classList.toggle('left',msg.includes('•'));
  const inp=$('popIn');inp.hidden=!input;if(input){inp.value=input.value||'';inp.type=input.type||'text';inp.placeholder=input.placeholder||'';inp.inputMode=input.inputmode||'text';setTimeout(()=>inp.focus(),80);}
  $('popB').innerHTML=type==='load'?'':(cancel?`<button class="n" data-v="0">${esc(cancel)}</button>`:'')+`<button class="y${danger?' d':''}" data-v="1">${esc(ok)}</button>`;
  if(!input&&type!=='load')setTimeout(()=>$('popB').querySelector('.y')?.focus(),80);
@@ -526,7 +526,22 @@ function tab(t){setKelola(false);document.querySelectorAll('nav button').forEach
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t);};
 function renderAll(){renderExamSel();renderKey();renderKelas();renderRekap();renderSiswa();}
 
-loadLocal();renderAll();pull();
+loadLocal();renderAll();
+// ---- info awal (sekali) + peringatan browser dalam aplikasi ----
+const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|TikTok/i.test(navigator.userAgent);
+const INFO=`• SiKoreksi berjalan optimal di Google Chrome versi terbaru (HP Android atau laptop).
+• Jangan buka dari dalam WhatsApp/Instagram/Facebook: kamera sering tidak bisa. Ketuk titik tiga → "Buka di Chrome".
+• Izinkan akses kamera saat diminta.
+• Foto LJK di tempat terang, dari atas, tanpa bayangan; nomor 1–50 masuk semua.
+• Perlu internet agar nilai tersimpan ke server. Tanpa internet, nilai aman di HP dan dikirim otomatis saat tersambung.
+• Jangan hapus data/riwayat Chrome sebelum tulisan pojok kanan atas "☁ Tersimpan di server".
+• Lakukan uji petik: cocokkan manual beberapa LJK sebelum nilai dipakai.
+• Bisa dipasang seperti aplikasi: Chrome → titik tiga → "Tambahkan ke layar utama".`;
+function showInfo(){return popup({type:inApp?'warn':'info',title:inApp?'Buka di Chrome dulu':'Selamat datang di SiKoreksi',msg:(inApp?'Sepertinya Anda membuka dari dalam aplikasi lain (WhatsApp/IG/FB). Kamera bisa tidak jalan.\n\n':'')+INFO,ok:'Mengerti'});}
+$('infoBtn').onclick=()=>showInfo();
+(async()=>{let seen=false;try{seen=localStorage.getItem(LS+'-info')==='1';}catch(e){}
+ if(!seen||inApp){await showInfo();try{localStorage.setItem(LS+'-info','1');}catch(e){}}
+ pull();})();
 try{$('fKelas').value=localStorage.getItem(LS+'-kelas')||'';}catch(e){}
 autoName();
 $('fKelas').addEventListener('change',e=>{try{localStorage.setItem(LS+'-kelas',e.target.value);}catch(err){}});
